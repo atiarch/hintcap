@@ -1,0 +1,117 @@
+/* Reasons */
+"reason.firstGoal" = "Your first goal";
+"reason.reminder" = "Reminder";
+"reason.shorterWay" = "There’s a shorter way";
+"reason.hasShortcut" = "There’s a shortcut for this";
+"reason.insteadOfMinimizing" = "Instead of minimizing";
+
+/* Key legends */
+"key.command" = "command";
+"key.option" = "option";
+"key.control" = "control";
+"key.shift" = "shift";
+"key.fn" = "fn";
+"key.tab" = "tab";
+"key.delete" = "delete";
+"key.enter" = "return";
+"key.escape" = "esc";
+"key.space" = "space";
+
+/* Gesture steps */
+"gesture.twoFingers" = "2 fingers";
+"gesture.threeFingers" = "3 fingers";
+"gesture.thumbAndThree" = "Thumb + 3";
+"gesture.up" = "up";
+"gesture.down" = "down";
+"gesture.right" = "right";
+"gesture.leftOrRight" = "left / right";
+"gesture.fromRightEdge" = "in from right edge";
+"gesture.pinch" = "pinch";
+"gesture.spread" = "spread";
+"gesture.spreadOrPinch" = "spread / pinch";
+"gesture.turn" = "turn";
+"gesture.tap" = "tap";
+"gesture.doubleTap" = "double-tap";
+"gesture.drag" = "drag";
+"gesture.forceClick" = "Force click";
+
+/* Groups */
+"group.trackpad" = "Trackpad";
+"group.windows" = "Apps and windows";
+"group.browser" = "Browser";
+"group.text" = "Text";
+"group.finder" = "Finder";
+"group.system" = "Screen and system";
+
+/* Menu */
+"menu.learning" = "Learning now (click when learned)";
+"menu.allLearned" = "You’ve learned them all";
+"menu.allTips" = "All shortcuts";
+"menu.showNow" = "Show a hint now";
+"menu.sound" = "Play a sound with hints";
+"menu.reminders" = "Remind me every 30 minutes";
+"menu.clickHints" = "Show shortcuts for what I click";
+"menu.openAtLogin" = "Open at login";
+"menu.quit" = "Quit Hintcap";
+"menu.accessibility" = "Shortcut hints";
+
+/* Tips */
+"tip.appWindows" = "Show all windows of this app";
+"tip.switchSpace" = "Move between desktops and full-screen apps";
+"tip.swipeBack" = "Previous page in Safari (left: next)";
+"tip.tabOverview" = "Show all tabs in Safari";
+"tip.showDesktop" = "Show the desktop";
+"tip.showApps" = "Show all apps";
+"tip.notificationCenter" = "Open Notification Center";
+"tip.lookUp" = "Look up a word, preview a link";
+"tip.smartZoom" = "Zoom in on text or a picture";
+"tip.swipeMail" = "Delete or mark a message in Mail’s list";
+"tip.tapDrag" = "Move a window or file without clicking";
+"tip.pinchZoom" = "Zoom a photo, map or PDF";
+"tip.rotate" = "Rotate a photo or PDF";
+"tip.secondaryClick" = "Open the right-click menu";
+"tip.missionControl" = "See every window (when you’re lost)";
+"tip.switchApp" = "Switch to another app";
+"tip.hideApp" = "Hide this app";
+"tip.hideOthers" = "Hide all other apps";
+"tip.cycleWindows" = "Next window of the same app";
+"tip.spotlight" = "Open an app or file";
+"tip.tileHalf" = "Snap the window to the left half (→ right)";
+"tip.fillScreen" = "Fill the screen with the window";
+"tip.restoreSize" = "Return the window to its previous size";
+"tip.fullScreen" = "Enter or leave full screen";
+"tip.newItem" = "New window, note or message";
+"tip.close" = "Close the tab or window";
+"tip.quit" = "Quit the app";
+"tip.settings" = "Open the app’s settings";
+"tip.forceQuit" = "Force a frozen app to quit";
+"tip.reopenTab" = "Reopen the tab you closed";
+"tip.addressBar" = "Jump to the address bar and type";
+"tip.newTab" = "New tab";
+"tip.nextTab" = "Next tab";
+"tip.tabByNumber" = "Go to a tab by its position";
+"tip.find" = "Find on this page";
+"tip.searchField" = "Jump to search";
+"tip.reload" = "Reload the page";
+"tip.privateWindow" = "New private window";
+"tip.deleteWord" = "Delete the last word";
+"tip.deleteLine" = "Delete back to the start of the line";
+"tip.jumpWord" = "Move word by word (→ forward)";
+"tip.jumpLine" = "Go to the start of the line (→ end)";
+"tip.selectWord" = "Select word by word (→ forward)";
+"tip.undo" = "Undo the last thing you did";
+"tip.redo" = "Redo what you undid";
+"tip.pastePlain" = "Paste without formatting (Notes, Mail)";
+"tip.emoji" = "Open the emoji picker";
+"tip.quickLook" = "Preview a file without opening it";
+"tip.rename" = "Rename the file";
+"tip.moveToTrash" = "Move the file to the Trash";
+"tip.moveFile" = "Move the file you copied here";
+"tip.parentFolder" = "Go up to the enclosing folder";
+"tip.duplicate" = "Duplicate the file";
+"tip.newFolder" = "New folder";
+"tip.captureArea" = "Capture an area of the screen";
+"tip.copyArea" = "Capture an area straight to the clipboard";
+"tip.captureScreen" = "Capture the whole screen";
+"tip.captureTools" = "Screen recording and capture tools";
+"tip.lockScreen" = "Lock the screen";

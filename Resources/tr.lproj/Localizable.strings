@@ -1,0 +1,117 @@
+/* Reasons */
+"reason.firstGoal" = "İlk hedefin";
+"reason.reminder" = "Hatırlatma";
+"reason.shorterWay" = "Daha kısa yolu var";
+"reason.hasShortcut" = "Bunun kısayolu var";
+"reason.insteadOfMinimizing" = "Küçültmek yerine";
+
+/* Key legends */
+"key.command" = "command";
+"key.option" = "option";
+"key.control" = "control";
+"key.shift" = "shift";
+"key.fn" = "fn";
+"key.tab" = "tab";
+"key.delete" = "sil";
+"key.enter" = "enter";
+"key.escape" = "esc";
+"key.space" = "boşluk";
+
+/* Gesture steps */
+"gesture.twoFingers" = "2 parmak";
+"gesture.threeFingers" = "3 parmak";
+"gesture.thumbAndThree" = "Başparmak + 3";
+"gesture.up" = "yukarı";
+"gesture.down" = "aşağı";
+"gesture.right" = "sağa";
+"gesture.leftOrRight" = "sola / sağa";
+"gesture.fromRightEdge" = "sağ kenardan sola";
+"gesture.pinch" = "yaklaştır";
+"gesture.spread" = "aç";
+"gesture.spreadOrPinch" = "aç / yaklaştır";
+"gesture.turn" = "döndür";
+"gesture.tap" = "dokun";
+"gesture.doubleTap" = "çift dokun";
+"gesture.drag" = "sürükle";
+"gesture.forceClick" = "Sert bas";
+
+/* Groups */
+"group.trackpad" = "Trackpad";
+"group.windows" = "Uygulama ve pencere";
+"group.browser" = "Tarayıcı";
+"group.text" = "Yazı";
+"group.finder" = "Finder";
+"group.system" = "Ekran ve sistem";
+
+/* Menu */
+"menu.learning" = "Şu an öğrendiklerin (öğrenince tıkla)";
+"menu.allLearned" = "Hepsini öğrendin";
+"menu.allTips" = "Tüm kısayollar";
+"menu.showNow" = "Şimdi bir ipucu göster";
+"menu.sound" = "Kart çıkınca ses çal";
+"menu.reminders" = "30 dakikada bir hatırlat";
+"menu.clickHints" = "Tıkladığım şeyin kısayolunu göster";
+"menu.openAtLogin" = "Mac açılınca başlat";
+"menu.quit" = "Hintcap’ten Çık";
+"menu.accessibility" = "Kısayol ipuçları";
+
+/* Tips */
+"tip.appWindows" = "Uygulamanın tüm pencerelerini göster";
+"tip.switchSpace" = "Masaüstleri ve tam ekranlar arasında geç";
+"tip.swipeBack" = "Safari’de önceki sayfa (sola: sonraki)";
+"tip.tabOverview" = "Safari’de tüm sekmeleri göster";
+"tip.showDesktop" = "Masaüstünü göster";
+"tip.showApps" = "Tüm uygulamaları göster";
+"tip.notificationCenter" = "Bildirim Merkezi’ni aç";
+"tip.lookUp" = "Kelimenin anlamı, bağlantının önizlemesi";
+"tip.smartZoom" = "Yazıya veya resme yakınlaş";
+"tip.swipeMail" = "Mail’de listedeki iletiyi sil, okundu yap";
+"tip.tapDrag" = "Tıklamadan pencere veya dosya taşı";
+"tip.pinchZoom" = "Fotoğrafı, haritayı, PDF’i büyüt";
+"tip.rotate" = "Fotoğrafı veya PDF’i döndür";
+"tip.secondaryClick" = "Sağ tık menüsünü aç";
+"tip.missionControl" = "Tüm pencereleri göster (kaybolduğunda)";
+"tip.switchApp" = "Başka uygulamaya geç";
+"tip.hideApp" = "Uygulamayı gizle";
+"tip.hideOthers" = "Diğer bütün uygulamaları gizle";
+"tip.cycleWindows" = "Aynı uygulamanın öbür penceresi";
+"tip.spotlight" = "Uygulama veya dosya aç";
+"tip.tileHalf" = "Pencereyi sol yarıya yasla (→ sağ)";
+"tip.fillScreen" = "Pencereyi ekrana yay";
+"tip.restoreSize" = "Pencereyi önceki boyutuna döndür";
+"tip.fullScreen" = "Tam ekrana geç veya çık";
+"tip.newItem" = "Yeni pencere, not veya ileti";
+"tip.close" = "Sekmeyi veya pencereyi kapat";
+"tip.quit" = "Uygulamadan tamamen çık";
+"tip.settings" = "Uygulamanın ayarlarını aç";
+"tip.forceQuit" = "Donan uygulamayı kapat";
+"tip.reopenTab" = "Kapattığın sekmeyi geri aç";
+"tip.addressBar" = "Adres çubuğuna git, yazmaya başla";
+"tip.newTab" = "Yeni sekme";
+"tip.nextTab" = "Sonraki sekme";
+"tip.tabByNumber" = "Sıra numarasıyla sekmeye git";
+"tip.find" = "Sayfada kelime ara";
+"tip.searchField" = "Aramaya git";
+"tip.reload" = "Sayfayı yenile";
+"tip.privateWindow" = "Gizli pencere";
+"tip.deleteWord" = "Son kelimeyi sil";
+"tip.deleteLine" = "Satırın başına kadar sil";
+"tip.jumpWord" = "Kelime kelime ilerle (→ ileri)";
+"tip.jumpLine" = "Satırın başına git (→ sonuna)";
+"tip.selectWord" = "Kelime kelime seç (→ ileri)";
+"tip.undo" = "Son yaptığını geri al";
+"tip.redo" = "Geri aldığını yinele";
+"tip.pastePlain" = "Biçimsiz yapıştır (Notlar, Mail)";
+"tip.emoji" = "Emoji panelini aç";
+"tip.quickLook" = "Dosyayı açmadan önizle";
+"tip.rename" = "Dosyanın adını değiştir";
+"tip.moveToTrash" = "Dosyayı çöpe at";
+"tip.moveFile" = "Kopyaladığın dosyayı buraya taşı";
+"tip.parentFolder" = "Üst klasöre çık";
+"tip.duplicate" = "Dosyanın kopyasını oluştur";
+"tip.newFolder" = "Yeni klasör";
+"tip.captureArea" = "Seçtiğin alanın görüntüsünü al";
+"tip.copyArea" = "Alan görüntüsünü doğrudan kopyala";
+"tip.captureScreen" = "Tüm ekranın görüntüsünü al";
+"tip.captureTools" = "Ekran kaydı ve görüntü araçları";
+"tip.lockScreen" = "Ekranı kilitle";
