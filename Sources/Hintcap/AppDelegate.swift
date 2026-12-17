@@ -13,14 +13,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         frontmost: frontmost,
         updater: updater,
         showHintNow: { [weak self] in self?.showNextReminder() },
-        openWindow: { [weak self] app in self?.window.show(app: app) }
+        openWindow: { [weak self] app in self?.window.show(app: app) },
+        openWhatsNew: { [weak self] in self?.whatsNew.show() }
     )
     private lazy var window = MainWindow(
         library: library,
         preferences: preferences,
         updater: updater,
-        showExample: { [weak self] in self?.showExample() }
+        showExample: { [weak self] in self?.showExample() },
+        showWhatsNew: { [weak self] in self?.whatsNew.show() }
     )
+    private lazy var whatsNew = WhatsNewWindow(preferences: preferences, updater: updater)
 
     private lazy var updater = Updater(preferences: preferences)
     private let frontmost = FrontmostAppTracker()
@@ -67,6 +70,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         // Once, to show where Hintcap lives. At every launch it would only be in the way.
         guard !preferences.hasWelcomed else { return }
+        preferences.seenVersion = updater.current?.description   // everything is new
         Task {
             try? await Task.sleep(for: .seconds(1))   // the icon has no place in the menu bar yet
             if let goal = currentTips.first { show(Hint(goal, .firstGoal), at: menuBar) }

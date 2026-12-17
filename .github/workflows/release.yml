@@ -14,6 +14,10 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+      - name: Read the release notes
+        run: |
+          awk -v version="${GITHUB_REF_NAME#v}" '/^## / { found = $2 == version; next } found' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          grep '^- ' "$RUNNER_TEMP/notes.md"
       - name: Test
         run: swift test
       - name: Import the signing certificate
@@ -38,4 +42,4 @@ jobs:
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" build/Hintcap.zip --verify-tag --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" build/Hintcap.zip --verify-tag --title "Hintcap ${GITHUB_REF_NAME#v}" --notes-file "$RUNNER_TEMP/notes.md"

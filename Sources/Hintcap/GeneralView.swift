@@ -4,6 +4,7 @@ import SwiftUI
 struct GeneralView: View {
     @Bindable var preferences: Preferences
     let updater: Updater
+    let showWhatsNew: () -> Void
     @State private var hasClickAccess = ClickAccess.isGranted
     @State private var opensAtLogin = LoginItem.isEnabled
 
@@ -62,6 +63,7 @@ struct GeneralView: View {
                 }
                 LabeledContent(localized("general.version")) {
                     Text(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")
+                    Button(localized("general.whatsNew"), action: showWhatsNew)
                     if case .available(let release) = updater.state {
                         Button(String(format: localized("general.install"), release.version.description)) { Task { await updater.install() } }
                     } else if updater.isSupported {

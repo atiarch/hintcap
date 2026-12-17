@@ -22,12 +22,15 @@ public struct Release: Equatable, Sendable {
 
     public let version: Version
     public let archive: URL
+    /// What's new, from the release notes.
+    public let changes: [String]
 
     public init?(json: Data) {
         struct Response: Decodable {
             struct Asset: Decodable { let name: String; let browser_download_url: URL }
             let tag_name: String
             let assets: [Asset]
+            let body: String?
         }
         guard let response = try? JSONDecoder().decode(Response.self, from: json),
               let version = Version(response.tag_name),
@@ -35,5 +38,6 @@ public struct Release: Equatable, Sendable {
         else { return nil }
         self.version = version
         archive = asset.browser_download_url
+        changes = Changelog.changes(in: response.body ?? "")
     }
 }

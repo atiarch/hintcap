@@ -9,11 +9,13 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     private let updater: Updater
     private let showHintNow: () -> Void
     private let openWindow: (RunningApp?) -> Void
+    private let openWhatsNew: () -> Void
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
 
     init(
         library: TipLibrary, preferences: Preferences, frontmost: FrontmostAppTracker, updater: Updater,
-        showHintNow: @escaping () -> Void, openWindow: @escaping (RunningApp?) -> Void
+        showHintNow: @escaping () -> Void, openWindow: @escaping (RunningApp?) -> Void,
+        openWhatsNew: @escaping () -> Void
     ) {
         self.library = library
         self.preferences = preferences
@@ -21,6 +23,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         self.updater = updater
         self.showHintNow = showHintNow
         self.openWindow = openWindow
+        self.openWhatsNew = openWhatsNew
     }
 
     func install() {
@@ -79,16 +82,26 @@ final class StatusMenu: NSObject, NSMenuDelegate {
 
     private func addUpdateItem(to menu: NSMenu) {
         switch updater.state {
-        case .idle, .checking: return
+        case .idle, .checking:
+            // Once after an update. Later it's in the settings.
+            guard let current = updater.current, preferences.seenVersion != current.description else { return }
+            menu.addItem(whatsNewItem(current))
         case .available(let release):
             let install = item("menu.installUpdate", symbol: "arrow.down.circle", #selector(installUpdate))
             install.title = String(format: install.title, release.version.description)
             install.preferredImageVisibility = .visible
             menu.addItem(install)
+            if !release.changes.isEmpty { menu.addItem(whatsNewItem(release.version)) }
         case .installing:
             menu.addItem(NSMenuItem(title: localized("menu.installingUpdate"), action: nil, keyEquivalent: ""))
         }
         menu.addItem(.separator())
+    }
+
+    private func whatsNewItem(_ version: Version) -> NSMenuItem {
+        let item = item("menu.whatsNew", symbol: "list.bullet.rectangle", #selector(showWhatsNew))
+        item.title = String(format: item.title, version.description)
+        return item
     }
 
     /// macOS decides whether menus show images, and usually hides them. Only items that ask for attention insist.
@@ -131,6 +144,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     @objc private func showNow() { showHintNow() }
     @objc private func showWindow() { openWindow(nil) }
     @objc private func showAppShortcuts(_ sender: NSMenuItem) { openWindow(sender.representedObject as? RunningApp) }
+    @objc private func showWhatsNew() { openWhatsNew() }
     @objc private func installUpdate() { Task { await updater.install() } }
 }
 

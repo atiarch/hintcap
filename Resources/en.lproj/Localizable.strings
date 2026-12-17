@@ -53,12 +53,14 @@
 "menu.window" = "Shortcuts and Settings…";
 "menu.installUpdate" = "Install Hintcap %@ and Reopen";
 "menu.installingUpdate" = "Installing Update…";
+"menu.whatsNew" = "What’s New in %@…";
 "menu.quit" = "Quit Hintcap";
 
 /* Window */
 "window.shortcuts" = "Shortcuts";
 "window.hints" = "Hints";
 "window.general" = "General";
+"window.whatsNew" = "What’s New";
 
 /* Shortcuts tab */
 "shortcuts.search" = "Search shortcuts";
@@ -118,12 +120,14 @@
 "general.automaticUpdates.detail" = "Checks GitHub once a day and installs new versions while you’re away.";
 "general.checkNow" = "Check Now";
 "general.version" = "Version";
+"general.whatsNew" = "What’s New…";
 "general.install" = "Install %@";
 
 /* Updates */
 "update.failed" = "The update could not be installed";
 "update.untrusted" = "The download isn’t a genuine Hintcap release, so it was not used.";
 "update.tryAgain" = "Nothing was changed. Try again later, or download the new version from GitHub.";
+"update.version" = "Version %@";
 
 /* Tips */
 "tip.appWindows" = "Show all windows of this app";
