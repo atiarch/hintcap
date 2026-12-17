@@ -38,7 +38,8 @@ final class HintPresenter {
         presentation = Task {
             let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
             let isDark = NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-            let gesture = reduceMotion ? nil : await GesturePlayer.load(for: hint.tip, isDark: isDark)
+            let height = HintCard.gestureHeight * preferences.cardSize.scale * (screen(for: anchor)?.backingScaleFactor ?? 2)
+            let gesture = reduceMotion ? nil : await GestureAnimation.load(for: hint.tip, isDark: isDark, height: height)
             guard !Task.isCancelled else { return }
             place(hint, gesture: gesture, at: anchor, in: frame)
             // A burst of cards makes one sound, not many.
@@ -47,7 +48,7 @@ final class HintPresenter {
         }
     }
 
-    private func place(_ hint: Hint, gesture: GesturePlayer?, at anchor: CardAnchor, in frame: CGRect) {
+    private func place(_ hint: Hint, gesture: GestureAnimation?, at anchor: CardAnchor, in frame: CGRect) {
         log.info("show \(hint.tip.id, privacy: .public) (\(hint.reason.rawValue, privacy: .public))")
         let size = NSHostingView(rootView: HintCard(hint: hint, gesture: gesture, pressedKeys: 0, scale: preferences.cardSize.scale)).fittingSize
         let placement = CardPlacement(anchor: anchor, size: size, visibleFrame: frame)
@@ -84,7 +85,6 @@ final class HintPresenter {
         do {
             try await Task.sleep(for: .milliseconds(1))   // lets SwiftUI settle the hidden state first
             withAnimation(.smooth(duration: 0.3)) { state.isShown = true }
-            state.gesture?.play()
             // The keys light up in the order to press them, once they can be read.
             try await Task.sleep(for: .milliseconds(240))
             for pressed in 0..<keyCount {

@@ -3,7 +3,7 @@ import SwiftUI
 
 @Observable final class CardState {
     var hint: Hint?
-    var gesture: GesturePlayer?
+    var gesture: GestureAnimation?
     var isShown = false
     /// How many keys are lit, counted from the first one to press.
     var pressedKeys = 0
@@ -28,8 +28,10 @@ struct CardStage: View {
 }
 
 struct HintCard: View {
+    static let gestureHeight: CGFloat = 44
+
     let hint: Hint
-    let gesture: GesturePlayer?
+    let gesture: GestureAnimation?
     let pressedKeys: Int
     var scale: CGFloat = 1
     @Environment(\.colorScheme) private var colorScheme
@@ -37,7 +39,7 @@ struct HintCard: View {
     var body: some View {
         HStack(spacing: 12 * scale) {
             HStack(spacing: 4 * scale) {
-                if let gesture { GestureView(gesture: gesture, height: 44 * scale).padding(.trailing, 4 * scale) }
+                if let gesture { GestureView(animation: gesture, height: Self.gestureHeight * scale).padding(.trailing, 4 * scale) }
                 ForEach(Array(hint.tip.keys.enumerated()), id: \.offset) { index, key in
                     KeyCap(key: key, isPressed: index < pressedKeys, scale: scale)
                 }
