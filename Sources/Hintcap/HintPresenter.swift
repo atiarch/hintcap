@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Shows one card at a time in a panel that never takes focus or clicks.
 final class HintPresenter {
-    /// Room around the card for its shadow and the spring's overshoot.
+    /// Room around the card for its shadow and movement.
     private static let padding: CGFloat = 40
     private static let soundGap: TimeInterval = 8
 
@@ -32,29 +32,48 @@ final class HintPresenter {
 
     init(preferences: Preferences) { self.preferences = preferences }
 
-    /// - Parameter click: Where the user clicked, or nil to show the card at the bottom center.
-    func show(_ hint: Hint, near click: NSPoint? = nil) {
-        let clickedScreen = click.flatMap { point in NSScreen.screens.first { NSMouseInRect(point, $0.frame, false) } }
-        guard let frame = (clickedScreen ?? .main)?.visibleFrame else { return }
-        log.info("show \(hint.tip.id, privacy: .public) (\(hint.reason.rawValue, privacy: .public))")
-
-        let size = NSHostingView(rootView: HintCard(hint: hint, pressedKeys: 0)).fittingSize
-        let placement = CardPlacement(click: click, size: size, visibleFrame: frame)
-
+    func show(_ hint: Hint, at anchor: CardAnchor, silently: Bool = false) {
+        guard let frame = screen(for: anchor)?.visibleFrame else { return }
         presentation?.cancel()
+        presentation = Task {
+            let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+            let isDark = NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+            let height = HintCard.gestureHeight * preferences.cardSize.scale * (screen(for: anchor)?.backingScaleFactor ?? 2)
+            let gesture = reduceMotion ? nil : await GestureAnimation.load(for: hint.tip, isDark: isDark, height: height)
+            guard !Task.isCancelled else { return }
+            place(hint, gesture: gesture, at: anchor, in: frame)
+            // A burst of cards makes one sound, not many.
+            if !silently, Date.now.timeIntervalSince(soundPlayedAt) > Self.soundGap { playSound() }
+            await present(keyCount: hint.tip.keys.count)
+        }
+    }
+
+    private func place(_ hint: Hint, gesture: GestureAnimation?, at anchor: CardAnchor, in frame: CGRect) {
+        log.info("show \(hint.tip.id, privacy: .public) (\(hint.reason.rawValue, privacy: .public))")
+        let size = NSHostingView(rootView: HintCard(hint: hint, gesture: gesture, pressedKeys: 0, scale: preferences.cardSize.scale)).fittingSize
+        let placement = CardPlacement(anchor: anchor, size: size, visibleFrame: frame)
+
         state.isShown = false
         state.pressedKeys = 0
         state.hint = hint
-        state.growthAnchor = UnitPoint(x: placement.anchorX, y: placement.growsDownward ? 0 : 1)
+        state.gesture = gesture
+        state.scale = preferences.cardSize.scale
+        state.isBelowAnchor = placement.isBelowAnchor
         panel.setFrame(CGRect(origin: placement.origin, size: size).insetBy(dx: -Self.padding, dy: -Self.padding), display: true)
         panel.orderFrontRegardless()
-
-        // A burst of cards makes one sound, not many.
-        if Date.now.timeIntervalSince(soundPlayedAt) > Self.soundGap { playSound() }
-        presentation = Task { await present(keyCount: hint.tip.keys.count) }
     }
 
-    func playSound() {
+    func hide() {
+        presentation?.cancel()
+        presentation = Task { try? await dismiss() }
+    }
+
+    private func screen(for anchor: CardAnchor) -> NSScreen? {
+        guard let point = anchor.point else { return .main }
+        return NSScreen.screens.first { NSMouseInRect(point, $0.frame, false) } ?? .main
+    }
+
+    private func playSound() {
         guard preferences.soundEnabled, let sound else { return }
         soundPlayedAt = .now
         sound.stop()
@@ -65,18 +84,24 @@ final class HintPresenter {
     private func present(keyCount: Int) async {
         do {
             try await Task.sleep(for: .milliseconds(1))   // lets SwiftUI settle the hidden state first
-            withAnimation(.snappy(duration: 0.28, extraBounce: 0.14)) { state.isShown = true }
-            try await Task.sleep(for: .milliseconds(160))
-            for pressed in 1...max(keyCount, 1) {
-                withAnimation(.snappy(duration: 0.2, extraBounce: 0.2)) { state.pressedKeys = pressed }
-                try await Task.sleep(for: .milliseconds(110))
+            withAnimation(.smooth(duration: 0.3)) { state.isShown = true }
+            // The keys light up in the order to press them, once they can be read.
+            try await Task.sleep(for: .milliseconds(240))
+            for pressed in 0..<keyCount {
+                withAnimation(.smooth(duration: 0.2)) { state.pressedKeys = pressed + 1 }
+                try await Task.sleep(for: .milliseconds(130))
             }
             try await Task.sleep(for: .seconds(preferences.cardDuration))
-            withAnimation(.smooth(duration: 0.18)) { state.isShown = false }
-            try await Task.sleep(for: .milliseconds(250))
-            panel.orderOut(nil)
+            try await dismiss()
         } catch {
             // Replaced by a newer card, which now owns the panel.
         }
+    }
+
+    private func dismiss() async throws {
+        withAnimation(.smooth(duration: 0.18)) { state.isShown = false }
+        try await Task.sleep(for: .milliseconds(250))
+        panel.orderOut(nil)
+        state.gesture = nil
     }
 }

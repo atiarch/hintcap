@@ -9,6 +9,7 @@ public struct ClickedElement: Equatable, Sendable {
     public var isEnabled = true
     public var menuCharacter: String?
     public var menuGlyph: Int?
+    public var menuVirtualKey: Int?
     public var menuModifiers = 0
     /// Dock items only.
     public var isRunning = false
@@ -19,10 +20,14 @@ public struct ClickedElement: Equatable, Sendable {
 
 /// Decides which hint, if any, a clicked element deserves.
 public struct ClickClassifier: Sendable {
-    private static let maxTitleLength = 44
     private let catalog: TipCatalog
+    private let unavailable: Set<String>
 
-    public init(catalog: TipCatalog) { self.catalog = catalog }
+    /// - Parameter unavailable: Tips that don't work with the user's settings.
+    public init(catalog: TipCatalog, unavailable: Set<String> = []) {
+        self.catalog = catalog
+        self.unavailable = unavailable
+    }
 
     public func hint(for element: ClickedElement, frontmostApp: URL?, learned: Set<String>) -> Hint? {
         if element.role == "AXMenuItem" { return menuHint(for: element, learned: learned) }
@@ -31,13 +36,16 @@ public struct ClickClassifier: Sendable {
     }
 
     private func menuHint(for element: ClickedElement, learned: Set<String>) -> Hint? {
-        guard element.isEnabled, !element.title.isEmpty,
-              let keys = MenuShortcut.decode(character: element.menuCharacter, glyph: element.menuGlyph, modifiers: element.menuModifiers),
-              !learned.contains(where: { catalog[$0].map { Set($0.keys) } == Set(keys) })
+        guard element.isEnabled, let tip = Tip(MenuItem(
+            title: element.title, identifier: element.identifier, character: element.menuCharacter, glyph: element.menuGlyph,
+            virtualKey: element.menuVirtualKey, modifiers: element.menuModifiers))
         else { return nil }
-        let title = element.title.count > Self.maxTitleLength
-            ? element.title.prefix(Self.maxTitleLength - 1) + "…" : element.title
-        return Hint(Tip(id: HintPolicy.menuPrefix + keys.map(\.token).joined(separator: "+"), keys: keys, text: .literal(title)), .hasShortcut)
+        return hint(forCommand: tip, learned: learned)
+    }
+
+    /// A menu command's own shortcut, unless the user knows those keys already.
+    public func hint(forCommand command: Tip, learned: Set<String>) -> Hint? {
+        catalog.learnedIDs(for: command).isDisjoint(with: learned) ? Hint(command, .hasShortcut) : nil
     }
 
     private func controlHint(for element: ClickedElement, frontmostApp: URL?) -> Hint? {
@@ -47,7 +55,7 @@ public struct ClickClassifier: Sendable {
         case "AXFullScreenButton": return hint("fullScreen")
         case "AXTabButton": return hint("tabByNumber")
         case "AXSearchField":
-            return catalog["find"].map { Hint(Tip(id: $0.id, keys: $0.keys, text: .localized("tip.searchField")), .hasShortcut) }
+            return catalog["find"].map { Hint(Tip(id: $0.id, keys: $0.keys, text: .localized("tip.searchField"), icons: $0.icons), .hasShortcut) }
         case "AXApplicationDockItem":
             guard element.isRunning else { return hint("spotlight") }
             let isFrontmost = element.appURL != nil && element.appURL?.standardizedFileURL.path == frontmostApp?.standardizedFileURL.path
@@ -70,6 +78,6 @@ public struct ClickClassifier: Sendable {
     }
 
     private func hint(_ id: String, _ reason: HintReason = .hasShortcut) -> Hint? {
-        catalog[id].map { Hint($0, reason) }
+        unavailable.contains(id) ? nil : catalog[id].map { Hint($0, reason) }
     }
 }
