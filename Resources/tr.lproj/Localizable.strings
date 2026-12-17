@@ -84,7 +84,7 @@
 "hints.example" = "Örnek Göster";
 "hints.position" = "Konum";
 "hints.position.detail" = "Hatırlatmalar, önünü kapatmasın diye menü çubuğunun altında çıkar.";
-"hints.position.pointer" = "İmlecin yanında";
+"hints.position.pointer" = "Gösterdiğim şeyin yanında";
 "hints.position.menuBar" = "Menü çubuğunun altında";
 "hints.position.bottom" = "Altta ortada";
 "hints.size" = "Boyut";

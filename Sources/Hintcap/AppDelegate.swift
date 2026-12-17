@@ -50,7 +50,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard dockSwitch.isSwitch(to: app) else { return }
             preferences.habits.recordClick("switchApp")
             guard preferences.clickHintsEnabled else { return }
-            showSwitchAppHint(at: .click(NSEvent.mouseLocation))
+            showSwitchAppHint(at: .pointer(NSEvent.mouseLocation))
         }
         keyboard.onUse = { [weak self] tip in self?.recordKeyboard(tip) }
         keyboard.start()
@@ -98,7 +98,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func showExample() {
         guard let tip = currentTips.first ?? library.catalog["switchApp"] else { return }
-        show(Hint(tip, .reminder), at: .click(NSEvent.mouseLocation))
+        show(Hint(tip, .reminder), at: .pointer(NSEvent.mouseLocation))
     }
 
     private func recordKeyboard(_ tip: String) {
@@ -152,7 +152,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let tip = match.hint.tip
             guard let self else { return }
             preferences.habits.recordClick(tip.id, in: HintPolicy.isCounted(tip) ? app?.bundleIdentifier : nil)
-            if preferences.clickHintsEnabled { offer(match.hint, at: .click(point)) }
+            if preferences.clickHintsEnabled { offer(match.hint, at: match.frame.isEmpty ? .pointer(point) : .element(match.frame, pointer: point)) }
         }
     }
 
@@ -165,7 +165,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func handleArrangement(_ id: String, at point: NSPoint) {
         guard !isMuted(frontmost.current), let tip = library.catalog[id] else { return }
         preferences.habits.recordClick(id)
-        offer(Hint(tip, .shorterWay), at: .click(point))
+        offer(Hint(tip, .shorterWay), at: .pointer(point))
     }
 
     @discardableResult
@@ -190,7 +190,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         inspect(point, in: app, includesMenus: false) { [weak self] match in
             // The answer may come when the pointer has already moved on.
             guard let self, match.frame.contains(NSEvent.mouseLocation),
-                  offer(match.hint, at: .hover(point), for: .hover) else { return }
+                  offer(match.hint, at: .element(match.frame, pointer: point, isHovered: true), for: .hover) else { return }
             hoveredFrame = match.frame
         }
     }

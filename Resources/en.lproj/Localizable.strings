@@ -84,7 +84,7 @@
 "hints.example" = "Show Example";
 "hints.position" = "Position";
 "hints.position.detail" = "Reminders hang from the menu bar, out of your way.";
-"hints.position.pointer" = "Next to the pointer";
+"hints.position.pointer" = "Next to what I point at";
 "hints.position.menuBar" = "Below the menu bar";
 "hints.position.bottom" = "Bottom center";
 "hints.size" = "Size";

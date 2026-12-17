@@ -138,33 +138,60 @@ struct HintPolicyTests {
 }
 
 struct CardPlacementTests {
-    private let frame = CGRect(x: 0, y: 84, width: 2304, height: 1182)
-    private let size = CGSize(width: 422, height: 72)
+    private let frame = CGRect(x: 0, y: 95, width: 2304, height: 1171)
+    private let size = CGSize(width: 300, height: 46)
 
-    @Test func restsAtTheBottomCenter() {
-        let placement = CardPlacement(anchor: .bottom, size: size, visibleFrame: frame)
-        #expect(placement.origin == CGPoint(x: 941, y: 108))
-        #expect(!placement.growsDownward)
+    private func place(_ element: CGRect, pointer: CGPoint, isHovered: Bool = false) -> CardPlacement {
+        CardPlacement(anchor: .element(element, pointer: pointer, isHovered: isHovered), size: size, visibleFrame: frame)
     }
 
-    @Test(arguments: [(1500, 1289, 0.5), (2290, 1870, 420.0 / 422), (nil, 1870, 1)] as [(CGFloat?, CGFloat, CGFloat)])
-    func hangsFromTheMenuBarIcon(iconX: CGFloat?, x: CGFloat, anchorX: CGFloat) {
-        let placement = CardPlacement(anchor: .menuBar(iconX: iconX), size: size, visibleFrame: frame)
-        #expect(placement.origin == CGPoint(x: x, y: 1186))
-        #expect(abs(placement.anchorX - anchorX) < 0.01)
-        #expect(placement.growsDownward)
+    @Test func centersOnTheElementWhereverThePointerIs() {
+        let button = CGRect(x: 900, y: 1000, width: 40, height: 30)
+        let placements = [901, 920, 939].map { place(button, pointer: CGPoint(x: $0, y: 1015)) }
+        #expect(placements.allSatisfy { $0.origin == CGPoint(x: 770, y: 946) && $0.isBelowAnchor })
     }
 
-    @Test(arguments: [
-        CGPoint(x: 1150, y: 45), CGPoint(x: 2290, y: 45), CGPoint(x: 290, y: 1240),
-        CGPoint(x: 20, y: 1250), CGPoint(x: 2290, y: 100), CGPoint(x: 1150, y: 675),
-    ]) func staysOnScreenAndOffTheClick(click: CGPoint) {
-        let placement = CardPlacement(anchor: .click(click), size: size, visibleFrame: frame)
+    @Test func followsThePointerOnWideElements() {
+        let bar = CGRect(x: 400, y: 1200, width: 1500, height: 30)
+        #expect(place(bar, pointer: CGPoint(x: 500, y: 1215)).origin.x == 350)
+    }
+
+    @Test func leavesRoomForATooltip() {
+        let button = CGRect(x: 900, y: 1000, width: 40, height: 30)
+        #expect(place(button, pointer: CGPoint(x: 920, y: 1015), isHovered: true).origin.y == 924)
+    }
+
+    @Test func goesAboveWhereThereIsNoRoomBelow() {
+        let button = CGRect(x: 900, y: 110, width: 40, height: 30)
+        let placement = place(button, pointer: CGPoint(x: 920, y: 120))
+        #expect(placement.origin.y == 148)
+        #expect(!placement.isBelowAnchor)
+    }
+
+    @Test func clearsTheDocksLabels() {
+        let icon = CGRect(x: 500, y: 14, width: 72, height: 72)
+        for isHovered in [false, true] {
+            let placement = place(icon, pointer: CGPoint(x: 510, y: 60), isHovered: isHovered)
+            #expect(placement.origin == CGPoint(x: 386, y: 139))
+        }
+    }
+
+    @Test(arguments: [CGPoint(x: 5, y: 1250), CGPoint(x: 2300, y: 1250), CGPoint(x: 2300, y: 100), CGPoint(x: 3, y: 45)])
+    func staysOnScreen(pointer: CGPoint) {
+        let placement = CardPlacement(anchor: .pointer(pointer), size: size, visibleFrame: frame)
         let card = CGRect(origin: placement.origin, size: size)
         #expect(frame.contains(card))
-        #expect(!card.contains(click))
-        #expect((0...1).contains(placement.anchorX))
-        #expect(placement.growsDownward == (click.y > card.maxY))
+        #expect(!card.contains(pointer))
+    }
+
+    @Test(arguments: [(1500, 1350), (2290, 1992), (nil, 1992)] as [(CGFloat?, CGFloat)])
+    func hangsFromTheMenuBarIcon(iconX: CGFloat?, x: CGFloat) {
+        let placement = CardPlacement(anchor: .menuBar(iconX: iconX), size: size, visibleFrame: frame)
+        #expect(placement.origin == CGPoint(x: x, y: 1212))
+    }
+
+    @Test func restsAtTheBottomCenter() {
+        #expect(CardPlacement(anchor: .bottom, size: size, visibleFrame: frame).origin == CGPoint(x: 1002, y: 119))
     }
 }
 
@@ -183,7 +210,7 @@ struct UnavailableTipTests {
 
 struct HintSettingsTests {
     @Test func positionsOverrideTheNaturalPlace() {
-        let click = CardAnchor.click(.zero)
+        let click = CardAnchor.pointer(.zero)
         #expect(CardPosition.pointer.anchor(click, iconX: 5) == click)
         #expect(CardPosition.menuBar.anchor(click, iconX: 5) == .menuBar(iconX: 5))
         #expect(CardPosition.menuBar.anchor(.bottom, iconX: 5) == .bottom, "Mission Control covers the menu bar")
@@ -195,14 +222,6 @@ struct HintSettingsTests {
         let tip = Tip(id: "close", keys: []), start = Date(timeIntervalSinceReferenceDate: 0)
         let shown = [0, gap - 2, gap].map { policy.shouldShow(tip, for: .click, learned: [], frequency: frequency, now: start + $0) }
         #expect(shown == [true, false, true])
-    }
-}
-
-struct HoverPlacementTests {
-    @Test func leavesRoomForATooltip() {
-        let frame = CGRect(x: 0, y: 84, width: 2304, height: 1182), size = CGSize(width: 300, height: 46)
-        #expect(CardPlacement(anchor: .hover(CGPoint(x: 900, y: 1200)), size: size, visibleFrame: frame).origin.y == 1106)
-        #expect(CardPlacement(anchor: .hover(CGPoint(x: 900, y: 45)), size: size, visibleFrame: frame).origin.y == 132, "above the Dock's labels")
     }
 }
 

@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Shows one card at a time in a panel that never takes focus or clicks.
 final class HintPresenter {
-    /// Room around the card for its shadow and the spring's overshoot.
+    /// Room around the card for its shadow and movement.
     private static let padding: CGFloat = 40
     private static let soundGap: TimeInterval = 8
 
@@ -36,21 +36,20 @@ final class HintPresenter {
         guard let frame = screen(for: anchor)?.visibleFrame else { return }
         log.info("show \(hint.tip.id, privacy: .public) (\(hint.reason.rawValue, privacy: .public))")
 
-        let size = NSHostingView(rootView: HintCard(hint: hint, pressedKeys: 0, scale: preferences.cardSize.scale)).fittingSize
+        let size = NSHostingView(rootView: HintCard(hint: hint, scale: preferences.cardSize.scale)).fittingSize
         let placement = CardPlacement(anchor: anchor, size: size, visibleFrame: frame)
 
         presentation?.cancel()
         state.isShown = false
-        state.pressedKeys = 0
         state.hint = hint
         state.scale = preferences.cardSize.scale
-        state.growthAnchor = UnitPoint(x: placement.anchorX, y: placement.growsDownward ? 0 : 1)
+        state.isBelowAnchor = placement.isBelowAnchor
         panel.setFrame(CGRect(origin: placement.origin, size: size).insetBy(dx: -Self.padding, dy: -Self.padding), display: true)
         panel.orderFrontRegardless()
 
         // A burst of cards makes one sound, not many.
         if !silently, Date.now.timeIntervalSince(soundPlayedAt) > Self.soundGap { playSound() }
-        presentation = Task { await present(keyCount: hint.tip.keys.count) }
+        presentation = Task { await present() }
     }
 
     func hide() {
@@ -71,15 +70,10 @@ final class HintPresenter {
         sound.play()
     }
 
-    private func present(keyCount: Int) async {
+    private func present() async {
         do {
             try await Task.sleep(for: .milliseconds(1))   // lets SwiftUI settle the hidden state first
-            withAnimation(.snappy(duration: 0.24, extraBounce: 0.06)) { state.isShown = true }
-            try await Task.sleep(for: .milliseconds(160))
-            for pressed in 1...max(keyCount, 1) {
-                withAnimation(.snappy(duration: 0.18)) { state.pressedKeys = pressed }
-                try await Task.sleep(for: .milliseconds(110))
-            }
+            withAnimation(.smooth(duration: 0.3)) { state.isShown = true }
             try await Task.sleep(for: .seconds(preferences.cardDuration))
             try await dismiss()
         } catch {
