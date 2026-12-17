@@ -168,6 +168,19 @@ struct CardPlacementTests {
     }
 }
 
+struct UnavailableTipTests {
+    @Test func gesturesThatAreOffAreNotTaught() {
+        var back = ClickedElement()
+        back.role = "AXButton"
+        back.identifier = "BackButton"
+        func tip(_ unavailable: Set<String>) -> String? {
+            ClickClassifier(catalog: TipCatalog(), unavailable: unavailable).hint(for: back, frontmostApp: nil, learned: [])?.tip.id
+        }
+        #expect(tip([]) == "swipeBack")
+        #expect(tip(["swipeBack"]) == nil)
+    }
+}
+
 struct HintSettingsTests {
     @Test func positionsOverrideTheNaturalPlace() {
         let click = CardAnchor.click(.zero)

@@ -5,6 +5,10 @@ import ServiceManagement
 enum ClickAccess {
     static var isGranted: Bool { AXIsProcessTrusted() }
 
+    /// Set on the system-wide element, this applies to every request. On an app's element it would not
+    /// apply to the app's menus and buttons, and a frozen app could block each request for seconds.
+    static func limitWaiting() { AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), 0.3) }
+
     /// Posted by macOS when the list of permitted apps changes.
     static let didChange = Notification.Name("com.apple.accessibility.api")
 

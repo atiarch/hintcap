@@ -45,7 +45,6 @@ private nonisolated final class ClickLookup: @unchecked Sendable {
         at position: CGPoint, classifier: ClickClassifier, frontmostApp: URL?, learned: Set<String>, includesMenus: Bool
     ) -> (Hint, AXUIElement)? {
         let system = AXUIElementCreateSystemWide()
-        AXUIElementSetMessagingTimeout(system, 0.3)
         var clicked: AXUIElement?
         guard AXUIElementCopyElementAtPosition(system, Float(position.x), Float(position.y), &clicked) == .success else { return nil }
         // The click may land on an icon inside a button, so look at a few ancestors too.

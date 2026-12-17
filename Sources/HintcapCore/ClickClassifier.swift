@@ -21,8 +21,13 @@ public struct ClickedElement: Equatable, Sendable {
 /// Decides which hint, if any, a clicked element deserves.
 public struct ClickClassifier: Sendable {
     private let catalog: TipCatalog
+    private let unavailable: Set<String>
 
-    public init(catalog: TipCatalog) { self.catalog = catalog }
+    /// - Parameter unavailable: Tips that don't work with the user's settings.
+    public init(catalog: TipCatalog, unavailable: Set<String> = []) {
+        self.catalog = catalog
+        self.unavailable = unavailable
+    }
 
     public func hint(for element: ClickedElement, frontmostApp: URL?, learned: Set<String>) -> Hint? {
         if element.role == "AXMenuItem" { return menuHint(for: element, learned: learned) }
@@ -73,6 +78,6 @@ public struct ClickClassifier: Sendable {
     }
 
     private func hint(_ id: String, _ reason: HintReason = .hasShortcut) -> Hint? {
-        catalog[id].map { Hint($0, reason) }
+        unavailable.contains(id) ? nil : catalog[id].map { Hint($0, reason) }
     }
 }

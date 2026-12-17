@@ -12,12 +12,11 @@ nonisolated enum MenuReader {
 
     static func commands(of pid: pid_t) -> AppCommands {
         let app = AXUIElementCreateApplication(pid)
-        AXUIElementSetMessagingTimeout(app, 0.5)
-        guard let bar: AXUIElement = app.element(kAXMenuBarAttribute) else { return AppCommands() }
+        guard let bar: AXUIElement = app.element(kAXMenuBarAttribute) else { return AppCommands(isComplete: false) }
         var reader = Reader(deadline: .now + timeLimit)
-        let menus = bar.children.map { menu in
-            let items = reader.items(in: menu)
-            return (title: menu.value(kAXTitleAttribute) ?? "", items: items)
+        let menus = reader.children(of: bar).map { menu in
+            let title: String = reader.isComplete ? menu.value(kAXTitleAttribute) ?? "" : ""
+            return (title: title, items: reader.items(in: menu))
         }
         return AppCommands(
             appleMenu: menus.first?.items ?? [], menus: Array(menus.dropFirst()), nibs: nibs(of: pid), titles: titles,
@@ -28,10 +27,20 @@ nonisolated enum MenuReader {
         let deadline: Date
         var isComplete = true
 
+        /// Gives up on an app that doesn't answer, because its other items wouldn't either.
+        mutating func children(of element: AXUIElement) -> [AXUIElement] {
+            guard isComplete else { return [] }
+            var children: CFTypeRef?
+            if AXUIElementCopyAttributeValue(element, kAXChildrenAttribute as CFString, &children) == .cannotComplete { isComplete = false }
+            return children as? [AXUIElement] ?? []
+        }
+
         mutating func items(in element: AXUIElement, depth: Int = 0) -> [MenuItem] {
             guard depth < maxDepth else { return [] }
-            guard Date.now < deadline else { isComplete = false; return [] }
-            return element.children.flatMap { child in
+            return children(of: element).flatMap { child -> [MenuItem] in
+                // Checked for every item, because each one can make us wait.
+                if Date.now >= deadline { isComplete = false }
+                guard isComplete else { return [] }
                 // One request for all of them, because there can be hundreds of items.
                 let values = child.values([
                     kAXTitleAttribute, kAXIdentifierAttribute, kAXMenuItemCmdCharAttribute, kAXMenuItemCmdGlyphAttribute,

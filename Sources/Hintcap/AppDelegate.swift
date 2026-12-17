@@ -36,6 +36,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var reminderIndex = 0
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        ClickAccess.limitWaiting()
         NSApp.mainMenu = MainMenu.make()
         statusMenu.install()
         updater.start()
@@ -157,8 +158,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func inspect(_ point: NSPoint, in app: NSRunningApplication?, includesMenus: Bool = true, completion: @escaping @MainActor (ClickInspector.Match) -> Void) {
         inspector.inspect(
-            point, classifier: ClickClassifier(catalog: library.catalog), frontmostApp: app?.bundleURL,
-            learned: preferences.known.union(TrackpadSettings.current.unavailableTips), includesMenus: includesMenus, completion: completion)
+            point, classifier: ClickClassifier(catalog: library.catalog, unavailable: TrackpadSettings.current.unavailableTips),
+            frontmostApp: app?.bundleURL, learned: preferences.known, includesMenus: includesMenus, completion: completion)
     }
 
     private func handleArrangement(_ id: String, at point: NSPoint) {
