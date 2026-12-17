@@ -7,7 +7,6 @@ cask "hintcap" do
   desc "Teaches keyboard shortcuts and trackpad gestures at the moment they help"
   homepage "https://github.com/atiarch/hintcap"
 
-  auto_updates true
   depends_on macos: :golden_gate
 
   app "Hintcap.app"
