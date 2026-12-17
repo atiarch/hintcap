@@ -1,0 +1,34 @@
+import Testing
+@testable import HintcapCore
+
+struct AppCommandsTests {
+    private func tip(_ title: String, _ key: String, _ modifiers: Int = 0) -> Tip {
+        Tip(MenuItem(title: title, character: key, modifiers: modifiers))!
+    }
+
+    @Test func buttonsMatchCommandsByName() {
+        let commands = AppCommands(menus: [("File", [tip("New Tab", "T"), tip("Open Location…", "L")]), ("Help", [])])
+        #expect(commands.groups.map(\.menu) == ["File"])
+        #expect(commands.command(named: ["", "New tab"])?.keys == [.command, .character("T")])
+        #expect(commands.command(named: ["Open location"])?.keys == [.command, .character("L")])
+        #expect(commands.command(named: ["New"]) == nil)
+        #expect(commands.command(named: ["", "…"]) == nil)
+    }
+
+    @Test func namesWithDifferentShortcutsAreAmbiguous() {
+        let commands = AppCommands(menus: [("File", [tip("Close", "W"), tip("Close", "W", 1), tip("Save", "S"), tip("Save", "S")])])
+        #expect(commands.command(named: ["Close"]) == nil)
+        #expect(commands.command(named: ["Save"]) != nil)
+        #expect(commands.groups[0].tips.count == 3)
+    }
+
+    @Test func knowingTheKeysCoversEveryAppThatUsesThem() {
+        let catalog = TipCatalog()
+        let close = tip("Close Window", "W")
+        #expect(catalog.learnedIDs(for: close) == ["close", "menu:command+W"])
+        let classifier = ClickClassifier(catalog: catalog)
+        #expect(classifier.hint(forCommand: close, learned: []) != nil)
+        #expect(classifier.hint(forCommand: close, learned: ["close"]) == nil)
+        #expect(classifier.hint(forCommand: close, learned: ["menu:command+W"]) == nil)
+    }
+}

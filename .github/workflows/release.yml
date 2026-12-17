@@ -1,0 +1,41 @@
+name: Release
+
+# Pushing a tag such as v0.2.0 tests, builds, signs and publishes that version.
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: xcode-27
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Test
+        run: swift test
+      - name: Import the signing certificate
+        env:
+          CERTIFICATE: ${{ secrets.SIGNING_CERTIFICATE }}
+          PASSWORD: ${{ secrets.SIGNING_CERTIFICATE_PASSWORD }}
+        run: |
+          keychain=$RUNNER_TEMP/signing.keychain-db
+          secret=$(openssl rand -hex 24)
+          base64 --decode <<< "$CERTIFICATE" > "$RUNNER_TEMP/signing.p12"
+          security create-keychain -p "$secret" "$keychain"
+          security unlock-keychain -p "$secret" "$keychain"
+          security import "$RUNNER_TEMP/signing.p12" -k "$keychain" -P "$PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$secret" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" login.keychain-db
+          rm "$RUNNER_TEMP/signing.p12"
+      - name: Build
+        run: VERSION="${GITHUB_REF_NAME#v}" ./scripts/build-app.sh
+      - name: Check the signature
+        # A release signed with anything else could not replace installed copies.
+        run: codesign --display --requirements - build/Hintcap.app 2>&1 | grep -F 'certificate leaf = H"62faf98d261ef1d6b3fbdd91edce9f0549488f3a"'
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" build/Hintcap.zip --verify-tag --generate-notes

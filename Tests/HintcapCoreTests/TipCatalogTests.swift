@@ -17,10 +17,6 @@ struct TipCatalogTests {
         #expect(catalog.current(learned: ["hideApp"]).map(\.id) == ["switchApp", "appWindows", "reopenTab"])
         #expect(catalog.current(learned: Set(TipCatalog.teachingOrder)).isEmpty)
     }
-
-    @Test func windowCycleKeyFollowsTheKeyboard() {
-        #expect(TipCatalog(windowCycleKey: "<")["cycleWindows"]?.keys == [.command, .character("<")])
-    }
 }
 
 struct LocalizationTests {
@@ -43,6 +39,17 @@ struct LocalizationTests {
         let translation = try Self.strings(language)
         #expect(Set(translation.keys) == Set(try Self.strings("en").keys))
         #expect(translation.values.allSatisfy { !$0.isEmpty })
+    }
+
+    /// Catches both missing texts and ones that nothing uses any more.
+    @Test func interfaceTextsMatchTheCode() throws {
+        let sources = Self.resources.deletingLastPathComponent().appending(path: "Sources/Hintcap")
+        let code = try FileManager.default.contentsOfDirectory(at: sources, includingPropertiesForKeys: nil)
+            .map { try String(contentsOf: $0, encoding: .utf8) }.joined()
+        let pattern = /"((?:menu|window|shortcuts|general|update)\.[A-Za-z.]+)"/
+        let used = Set(code.matches(of: pattern).map { String($0.1) })
+        let defined = Set(try Self.strings("en").keys.filter { $0.wholeMatch(of: /(?:menu|window|shortcuts|general|update)\..+/) != nil })
+        #expect(used == defined)
     }
 
     @Test func everythingTheCatalogShowsHasText() throws {

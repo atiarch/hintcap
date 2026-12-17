@@ -32,14 +32,12 @@ final class HintPresenter {
 
     init(preferences: Preferences) { self.preferences = preferences }
 
-    /// - Parameter click: Where the user clicked, or nil to show the card at the bottom center.
-    func show(_ hint: Hint, near click: NSPoint? = nil) {
-        let clickedScreen = click.flatMap { point in NSScreen.screens.first { NSMouseInRect(point, $0.frame, false) } }
-        guard let frame = (clickedScreen ?? .main)?.visibleFrame else { return }
+    func show(_ hint: Hint, at anchor: CardAnchor) {
+        guard let frame = screen(for: anchor)?.visibleFrame else { return }
         log.info("show \(hint.tip.id, privacy: .public) (\(hint.reason.rawValue, privacy: .public))")
 
         let size = NSHostingView(rootView: HintCard(hint: hint, pressedKeys: 0)).fittingSize
-        let placement = CardPlacement(click: click, size: size, visibleFrame: frame)
+        let placement = CardPlacement(anchor: anchor, size: size, visibleFrame: frame)
 
         presentation?.cancel()
         state.isShown = false
@@ -52,6 +50,11 @@ final class HintPresenter {
         // A burst of cards makes one sound, not many.
         if Date.now.timeIntervalSince(soundPlayedAt) > Self.soundGap { playSound() }
         presentation = Task { await present(keyCount: hint.tip.keys.count) }
+    }
+
+    private func screen(for anchor: CardAnchor) -> NSScreen? {
+        guard case .click(let point) = anchor else { return .main }
+        return NSScreen.screens.first { NSMouseInRect(point, $0.frame, false) } ?? .main
     }
 
     func playSound() {

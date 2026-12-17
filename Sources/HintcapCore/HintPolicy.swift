@@ -4,7 +4,9 @@ import Foundation
 public struct HintPolicy {
     public static let menuPrefix = "menu:"
     static let minimumGap: TimeInterval = 3
-    static let repeatGap: TimeInterval = 20
+    public static let repeatGap: TimeInterval = 20
+    /// Mission Control is opened far more often than any one button is clicked, and not always to switch apps.
+    public static let missionControlGap: TimeInterval = 10 * 60
     /// Apps have countless menu commands and no "learned" switch for them, so each one retires by itself.
     static let maxMenuHints = 8
 
@@ -14,10 +16,10 @@ public struct HintPolicy {
     public init() {}
 
     /// Returns true, and remembers it, if the tip may be shown now.
-    public mutating func shouldShow(_ tip: Tip, learned: Set<String>, timesShown: Int, now: Date = .now) -> Bool {
+    public mutating func shouldShow(_ tip: Tip, learned: Set<String>, timesShown: Int = 0, repeatGap: TimeInterval = HintPolicy.repeatGap, now: Date = .now) -> Bool {
         guard !learned.contains(tip.id),
               now.timeIntervalSince(lastAny) >= Self.minimumGap,
-              now.timeIntervalSince(lastShown[tip.id] ?? .distantPast) >= Self.repeatGap,
+              now.timeIntervalSince(lastShown[tip.id] ?? .distantPast) >= repeatGap,
               !Self.isCounted(tip) || timesShown < Self.maxMenuHints
         else { return false }
         lastShown[tip.id] = now

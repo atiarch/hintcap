@@ -3,8 +3,8 @@ import AppKit
 /// Knows which app was in front, including just before a click changed it.
 final class FrontmostAppTracker {
     var onChange: ((NSRunningApplication) -> Void)?
-    private var current = NSWorkspace.shared.frontmostApplication?.bundleURL
-    private var previous: URL?
+    private(set) var current = NSWorkspace.shared.frontmostApplication
+    private var previous: NSRunningApplication?
     private var changedAt = Date.distantPast
 
     init() {
@@ -13,51 +13,74 @@ final class FrontmostAppTracker {
     }
 
     /// A Dock click can activate the app before we get to look at the click.
-    var appBeforeClick: URL? { Date.now.timeIntervalSince(changedAt) < 0.7 ? previous : current }
+    var appBeforeClick: NSRunningApplication? { Date.now.timeIntervalSince(changedAt) < 0.7 ? previous : current }
 
     @objc private func activated(_ notification: Notification) {
-        guard let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication else { return }
-        if app.bundleURL != current {
+        guard let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
+              app != .current else { return }
+        if app != current {
             previous = current
-            current = app.bundleURL
+            current = app
             changedAt = .now
         }
         onChange?(app)
     }
 }
 
-/// Reports when Mission Control opens. macOS has no notification for it, so this looks for
-/// the strip of desktops that only Mission Control draws.
-final class MissionControlWatcher {
+/// Reports when Mission Control opens, without polling.
+///
+/// macOS hides `.transient` windows in Mission Control but keeps `.managed` ones on screen, while
+/// App Exposé hides both. So two tiny, practically invisible windows tell the cases apart, and AppKit
+/// notifies us when their visibility changes.
+final class MissionControlWatcher: NSObject {
     var onOpen: (() -> Void)?
     private(set) var isOpen = false
-    private var timer: Timer?
-    private var tick = 0
+    private let transient = MissionControlWatcher.makeSentinel(.transient)
+    private let managed = MissionControlWatcher.makeSentinel(.managed)
+    private var update: Task<Void, Never>?
 
     func start() {
-        let timer = Timer(timeInterval: 0.12, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.check() }
+        let center = NotificationCenter.default
+        for window in [transient, managed] {
+            center.addObserver(self, selector: #selector(visibilityChanged), name: NSWindow.didChangeOcclusionStateNotification, object: window)
         }
-        timer.tolerance = 0.03
-        RunLoop.main.add(timer, forMode: .common)
-        self.timer = timer
+        center.addObserver(self, selector: #selector(placeSentinels), name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        placeSentinels()
     }
 
-    private func check() {
-        tick &+= 1
-        // Look less often while the Mac is idle, to save power.
-        if !isOpen, tick % 4 != 0, UserActivity.idleTime > 2 { return }
-        let wasOpen = isOpen
-        isOpen = Self.isDesktopStripVisible
-        if isOpen, !wasOpen { onOpen?() }
+    @objc private func placeSentinels() {
+        guard let corner = NSScreen.screens.first?.frame.origin else { return }
+        for (index, window) in [transient, managed].enumerated() {
+            window.setFrameOrigin(CGPoint(x: corner.x + CGFloat(index) * window.frame.width, y: corner.y))
+            window.orderFrontRegardless()
+        }
     }
 
-    private static var isDesktopStripVisible: Bool {
-        let desktopStripLayer = 14
-        let windows = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]] ?? []
-        return windows.contains {
-            $0[kCGWindowOwnerName as String] as? String == "WindowManager" && $0[kCGWindowLayer as String] as? Int == desktopStripLayer
+    @objc private func visibilityChanged() {
+        // The two windows report one after the other, so wait for both before deciding.
+        update?.cancel()
+        update = Task {
+            try? await Task.sleep(for: .milliseconds(40))
+            guard !Task.isCancelled else { return }
+            let wasOpen = isOpen
+            isOpen = managed.occlusionState.contains(.visible) && !transient.occlusionState.contains(.visible)
+            if isOpen, !wasOpen { onOpen?() }
         }
+    }
+
+    private static func makeSentinel(_ behavior: NSWindow.CollectionBehavior) -> NSPanel {
+        let panel = NSPanel(
+            contentRect: CGRect(x: 0, y: 0, width: 2, height: 2),
+            styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        panel.isOpaque = false
+        panel.backgroundColor = NSColor(white: 0.5, alpha: 0.02)   // fully clear windows may not count as visible
+        panel.hasShadow = false
+        panel.level = .statusBar
+        panel.ignoresMouseEvents = true
+        panel.hidesOnDeactivate = false
+        panel.collectionBehavior = [behavior, .canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+        panel.setAccessibilityElement(false)
+        return panel
     }
 }
 
@@ -66,7 +89,6 @@ final class MissionControlWatcher {
 final class DockSwitchDetector {
     private var clickedAt = Date.distantPast
     private var clickedFarEnd = false
-    private var reportedAt = Date.distantPast
 
     func registerClick(at point: NSPoint) {
         guard let frame = NSScreen.screens.first(where: { NSMouseInRect(point, $0.frame, false) })?.visibleFrame else { return }
@@ -83,8 +105,6 @@ final class DockSwitchDetector {
         let wasJustLaunched = now.timeIntervalSince(app.launchDate ?? .distantPast) < 5
         // The Trash and folders sit at the far end of the Dock and bring Finder forward.
         let isTrashOrFolder = clickedFarEnd && app.bundleIdentifier == "com.apple.finder"
-        guard !wasJustLaunched, !isTrashOrFolder, now.timeIntervalSince(reportedAt) > 20 else { return false }
-        reportedAt = now
-        return true
+        return !wasJustLaunched && !isTrashOrFolder
     }
 }

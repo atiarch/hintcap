@@ -3,8 +3,9 @@ public enum Key: Hashable, Sendable {
     case command, option, control, shift, fn
     case tab, delete, enter, escape, space
     case left, right, up, down
+    case volume, microphone
     case character(String)
-    /// A trackpad gesture step. The value is a localization key.
+    /// A step done with the trackpad or mouse. The value is a localization key.
     case gesture(String)
 
     /// Stable, language-independent name used in identifiers.

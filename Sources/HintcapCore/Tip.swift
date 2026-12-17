@@ -9,11 +9,14 @@ public struct Tip: Identifiable, Hashable, Sendable {
     public let id: String
     public let keys: [Key]
     public let text: TipText
+    /// Where the command's icon may be found, the surest place first.
+    public let icons: [CommandIcon]
 
-    public init(id: String, keys: [Key], text: TipText? = nil) {
+    public init(id: String, keys: [Key], text: TipText? = nil, icons: [CommandIcon] = []) {
         self.id = id
         self.keys = keys
         self.text = text ?? .localized("tip.\(id)")
+        self.icons = icons
     }
 
     public var isGesture: Bool {
@@ -24,6 +27,11 @@ public struct Tip: Identifiable, Hashable, Sendable {
 public struct TipGroup: Identifiable, Sendable {
     public let id: String
     public let tips: [Tip]
+
+    public init(id: String, tips: [Tip]) {
+        self.id = id
+        self.tips = tips
+    }
 }
 
 /// Why a hint is on screen. Shown as the small line above the tip.

@@ -38,7 +38,11 @@ struct HintCard: View {
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(hint.reason.title).font(.system(size: 13)).opacity(0.75)
-                Text(hint.tip.title).font(.system(size: 18, weight: .medium))
+                HStack(spacing: 7) {
+                    if let icon = hint.tip.icon { Image(nsImage: icon).accessibilityHidden(true) }
+                    Text(hint.tip.title)
+                }
+                .font(.system(size: 18, weight: .medium))
             }
         }
         .lineLimit(1)

@@ -3,10 +3,14 @@ public struct TipCatalog: Sendable {
     public let groups: [TipGroup]
     private let byID: [String: Tip]
 
-    /// - Parameter windowCycleKey: The character that cycles an app's windows together with ⌘.
-    ///   It depends on the keyboard layout: "`" on US keyboards, "<" on Turkish ones.
-    public init(windowCycleKey: String = "`") {
-        groups = Self.makeGroups(windowCycleKey: windowCycleKey)
+    /// The tips as Hintcap knows them, corrected by what this Mac says.
+    public init(_ facts: TipFacts = TipFacts()) {
+        groups = Self.builtIn.map { group in
+            TipGroup(id: group.id, tips: group.tips.filter { !facts.unavailable.contains($0.id) }.map { tip in
+                Tip(id: tip.id, keys: facts.keys[tip.id] ?? tip.keys, text: facts.titles[tip.id].map(TipText.literal),
+                    icons: facts.icons[tip.id] ?? MenuTips.standardCommands[tip.id].map { [.command($0)] } ?? [])
+            })
+        }
         byID = Dictionary(uniqueKeysWithValues: groups.flatMap(\.tips).map { ($0.id, $0) })
     }
 
@@ -21,15 +25,15 @@ public struct TipCatalog: Sendable {
     /// Most useful first.
     public static let teachingOrder = [
         "switchApp", "hideApp", "appWindows", "reopenTab", "cycleWindows", "tabOverview", "spotlight", "addressBar",
-        "swipeBack", "quickLook", "deleteWord", "showDesktop", "captureArea", "tileHalf", "switchSpace", "copyArea",
-        "fillScreen", "notificationCenter", "close", "showApps", "nextTab", "lookUp", "find", "undo", "jumpWord",
-        "smartZoom", "deleteLine", "rename", "moveToTrash", "moveFile", "jumpLine", "selectWord", "tabByNumber",
-        "hideOthers", "swipeMail", "restoreSize", "fullScreen", "pastePlain", "emoji", "tapDrag", "parentFolder",
-        "duplicate", "newFolder", "newItem", "newTab", "reload", "privateWindow", "settings", "forceQuit", "redo",
+        "swipeBack", "quickLook", "deleteWord", "showDesktop", "captureArea", "tileHalf", "openInNewTab", "tilePair", "switchSpace", "copyArea",
+        "fillScreen", "notificationCenter", "close", "showApps", "nextTab", "lookUp", "find", "findNext", "controlCenter", "undo", "jumpWord",
+        "smartZoom", "deleteLine", "rename", "moveToTrash", "moveFile", "dragCopy", "downloads", "jumpLine", "jumpDocument", "selectWord", "tabByNumber",
+        "quickNote", "dictation", "viewModes", "hideOthers", "closeAll", "fineVolume", "swipeMail", "restoreSize", "fullScreen", "pastePlain", "emoji", "tapDrag", "parentFolder",
+        "goToFolder", "folderFromSelection", "showNotifications", "duplicate", "newFolder", "newItem", "newTab", "reload", "privateWindow", "settings", "forceQuit", "redo",
         "captureTools", "captureScreen", "lockScreen", "quit", "pinchZoom", "rotate", "secondaryClick", "missionControl",
     ]
 
-    private static func makeGroups(windowCycleKey: String) -> [TipGroup] {
+    private static let builtIn: [TipGroup] = {
         func gesture(_ id: String, _ steps: String...) -> Tip { Tip(id: id, keys: steps.map(Key.gesture)) }
         func keys(_ id: String, _ keys: Key...) -> Tip { Tip(id: id, keys: keys) }
         return [
@@ -54,25 +58,29 @@ public struct TipCatalog: Sendable {
                 keys("switchApp", .command, .tab),
                 keys("hideApp", .command, .character("H")),
                 keys("hideOthers", .command, .option, .character("H")),
-                keys("cycleWindows", .command, .character(windowCycleKey)),
+                keys("cycleWindows", .command, .character("`")),
                 keys("spotlight", .command, .space),
                 keys("tileHalf", .fn, .control, .left),
+                keys("tilePair", .fn, .control, .shift, .left),
                 keys("fillScreen", .fn, .control, .character("F")),
                 keys("restoreSize", .fn, .control, .character("R")),
                 keys("fullScreen", .fn, .character("F")),
                 keys("newItem", .command, .character("N")),
                 keys("close", .command, .character("W")),
+                keys("closeAll", .command, .option, .character("W")),
                 keys("quit", .command, .character("Q")),
                 keys("settings", .command, .character(",")),
                 keys("forceQuit", .command, .option, .escape),
             ]),
             TipGroup(id: "browser", tips: [
                 keys("reopenTab", .command, .shift, .character("T")),
+                keys("openInNewTab", .command, .gesture("click")),
                 keys("addressBar", .command, .character("L")),
                 keys("newTab", .command, .character("T")),
                 keys("nextTab", .control, .tab),
                 keys("tabByNumber", .command, .character("1…9")),
                 keys("find", .command, .character("F")),
+                keys("findNext", .command, .character("G")),
                 keys("reload", .command, .character("R")),
                 keys("privateWindow", .command, .shift, .character("N")),
             ]),
@@ -81,6 +89,7 @@ public struct TipCatalog: Sendable {
                 keys("deleteLine", .command, .delete),
                 keys("jumpWord", .option, .left),
                 keys("jumpLine", .command, .left),
+                keys("jumpDocument", .command, .up),
                 keys("selectWord", .shift, .option, .left),
                 keys("undo", .command, .character("Z")),
                 keys("redo", .command, .shift, .character("Z")),
@@ -92,11 +101,21 @@ public struct TipCatalog: Sendable {
                 keys("rename", .enter),
                 keys("moveToTrash", .command, .delete),
                 keys("moveFile", .command, .option, .character("V")),
+                keys("dragCopy", .option, .gesture("drag")),
+                keys("viewModes", .command, .character("1…4")),
+                keys("goToFolder", .command, .shift, .character("G")),
+                keys("downloads", .command, .option, .character("L")),
                 keys("parentFolder", .command, .up),
                 keys("duplicate", .command, .character("D")),
                 keys("newFolder", .command, .shift, .character("N")),
+                keys("folderFromSelection", .control, .command, .character("N")),
             ]),
             TipGroup(id: "system", tips: [
+                keys("controlCenter", .fn, .character("C")),
+                keys("showNotifications", .fn, .character("N")),
+                keys("quickNote", .fn, .character("Q")),
+                keys("dictation", .fn, .character("D")),
+                keys("fineVolume", .option, .shift, .volume),
                 keys("captureArea", .command, .shift, .character("4")),
                 keys("copyArea", .control, .command, .shift, .character("4")),
                 keys("captureScreen", .command, .shift, .character("3")),
@@ -104,5 +123,5 @@ public struct TipCatalog: Sendable {
                 keys("lockScreen", .control, .command, .character("Q")),
             ]),
         ]
-    }
+    }()
 }

@@ -16,6 +16,7 @@
 "key.enter" = "return";
 "key.escape" = "esc";
 "key.space" = "space";
+"key.volume" = "volume";
 
 /* Gesture steps */
 "gesture.twoFingers" = "2 fingers";
@@ -33,6 +34,7 @@
 "gesture.tap" = "tap";
 "gesture.doubleTap" = "double-tap";
 "gesture.drag" = "drag";
+"gesture.click" = "click";
 "gesture.forceClick" = "Force click";
 
 /* Groups */
@@ -44,16 +46,53 @@
 "group.system" = "Screen and system";
 
 /* Menu */
-"menu.learning" = "Learning now (click when learned)";
-"menu.allLearned" = "You’ve learned them all";
-"menu.allTips" = "All shortcuts";
-"menu.showNow" = "Show a hint now";
-"menu.sound" = "Play a sound with hints";
-"menu.reminders" = "Remind me every 30 minutes";
-"menu.clickHints" = "Show shortcuts for what I click";
-"menu.openAtLogin" = "Open at login";
+"menu.learning" = "Learning Now · Click When You Know It";
+"menu.allLearned" = "You’ve Learned Them All";
+"menu.showNow" = "Show a Hint Now";
+"menu.mute" = "Mute Hints in %@";
+"menu.allowClickHints" = "Turn On Hints for Clicks…";
+"menu.appShortcuts" = "Shortcuts in %@…";
+"menu.window" = "Shortcuts and Settings…";
+"menu.installUpdate" = "Install Hintcap %@ and Reopen";
+"menu.installingUpdate" = "Installing Update…";
 "menu.quit" = "Quit Hintcap";
-"menu.accessibility" = "Shortcut hints";
+
+/* Window */
+"window.shortcuts" = "Shortcuts";
+"window.general" = "General";
+
+/* Shortcuts tab */
+"shortcuts.search" = "Search shortcuts";
+"shortcuts.source" = "Show shortcuts for";
+"shortcuts.everywhere" = "Mac Essentials";
+"shortcuts.none" = "This app has no shortcuts in its menus";
+"shortcuts.needsAccess" = "Access needed";
+"shortcuts.needsAccess.detail" = "Hintcap reads an app’s shortcuts from its menus. Allow this in System Settings.";
+"shortcuts.progress" = "%d of %d learned. Check the ones you know and they won’t be shown again.";
+
+/* General tab */
+"general.clickHints" = "Hints for what you click";
+"general.clickHints.needsAccess" = "Needs access in System Settings. Hintcap never reads what you type.";
+"general.clickHints.privacy" = "Hintcap never reads what you type.";
+"general.allow" = "Allow…";
+"general.on" = "On";
+"general.reminders" = "Remind me every 30 minutes";
+"general.sound" = "Play a sound with hints";
+"general.mutedApps" = "Muted apps";
+"general.mutedApps.detail" = "No hints appear while these are in front.";
+"general.addApp" = "Add App…";
+"general.unmute" = "Remove";
+"general.openAtLogin" = "Open at login";
+"general.automaticUpdates" = "Keep Hintcap up to date";
+"general.automaticUpdates.detail" = "Checks GitHub once a day and installs new versions while you’re away.";
+"general.checkNow" = "Check Now";
+"general.version" = "Version";
+"general.install" = "Install %@";
+
+/* Updates */
+"update.failed" = "The update could not be installed";
+"update.untrusted" = "The download isn’t a genuine Hintcap release, so it was not used.";
+"update.tryAgain" = "Nothing was changed. Try again later, or download the new version from GitHub.";
 
 /* Tips */
 "tip.appWindows" = "Show all windows of this app";
@@ -115,3 +154,18 @@
 "tip.captureScreen" = "Capture the whole screen";
 "tip.captureTools" = "Screen recording and capture tools";
 "tip.lockScreen" = "Lock the screen";
+"tip.tilePair" = "Put two windows side by side";
+"tip.closeAll" = "Close all windows of this app";
+"tip.openInNewTab" = "Open a link in a new tab";
+"tip.findNext" = "Jump to the next match";
+"tip.jumpDocument" = "Go to the top (↓ end) of a document";
+"tip.dragCopy" = "Copy a file instead of moving it";
+"tip.viewModes" = "Icons, list, columns or gallery";
+"tip.goToFolder" = "Go to a folder by typing its path";
+"tip.downloads" = "Open Downloads";
+"tip.folderFromSelection" = "Put the selected files in a new folder";
+"tip.controlCenter" = "Open Control Center";
+"tip.showNotifications" = "Open Notification Center";
+"tip.quickNote" = "Write a Quick Note";
+"tip.dictation" = "Type with your voice";
+"tip.fineVolume" = "Change the volume in small steps";

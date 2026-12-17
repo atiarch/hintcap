@@ -15,11 +15,23 @@ struct MenuShortcutTests {
         #expect(MenuShortcut.decode(character: " ", glyph: nil, modifiers: 0) == [.command, .space])
     }
 
+    @Test func decodesKeysThatNeedNoCommand() {
+        #expect(MenuShortcut.decode(character: "\u{F70A}", glyph: 0x75, modifiers: 0b01001) == [.shift, .character("F7")])
+        #expect(MenuShortcut.decode(character: "\u{8}", glyph: 0x17, modifiers: 0b01000) == [.delete])
+        #expect(MenuShortcut.decode(character: "\u{1F310}", glyph: 0x95, modifiers: 0b01000) == [.fn])
+        #expect(MenuShortcut.decode(character: "\u{1F3A4}", glyph: 0x96, modifiers: 0b01000) == [.microphone])
+    }
+
+    /// Window tiling reports its arrow keys only this way.
+    @Test func decodesVirtualKeys() {
+        #expect(MenuShortcut.decode(character: "", glyph: nil, virtualKey: 123, modifiers: 0b11100) == [.fn, .control, .left])
+        #expect(MenuShortcut.decode(character: "", glyph: nil, virtualKey: 999, modifiers: 0) == nil)
+    }
+
     @Test func ignoresWhatCannotBeShown() {
         #expect(MenuShortcut.decode(character: nil, glyph: nil, modifiers: 0) == nil)
         #expect(MenuShortcut.decode(character: "", glyph: nil, modifiers: 0) == nil)
-        #expect(MenuShortcut.decode(character: "\u{F704}", glyph: nil, modifiers: 0) == nil)
-        #expect(MenuShortcut.decode(character: "A", glyph: nil, modifiers: 0b01000) == nil)
+        #expect(MenuShortcut.decode(character: "\u{F8FE}", glyph: nil, modifiers: 0) == nil)
     }
 
     @Test func uppercasesIndependentlyOfTheUsersLanguage() {
@@ -96,6 +108,14 @@ struct HintPolicyTests {
         #expect(shown == [true, false, true, false, true])
     }
 
+    @Test func missionControlRepeatsRarely() {
+        var policy = HintPolicy()
+        let shown = [0.0, 25, 599, 601].map { seconds in
+            policy.shouldShow(hide, learned: [], repeatGap: HintPolicy.missionControlGap, now: start + seconds)
+        }
+        #expect(shown == [true, false, false, true])
+    }
+
     @Test func skipsLearnedTips() {
         var policy = HintPolicy()
         let shown = policy.shouldShow(close, learned: ["close"], timesShown: 0, now: start)
@@ -113,20 +133,58 @@ struct CardPlacementTests {
     private let frame = CGRect(x: 0, y: 84, width: 2304, height: 1182)
     private let size = CGSize(width: 422, height: 72)
 
-    @Test func restsAtTheBottomCenterWithoutAClick() {
-        let placement = CardPlacement(click: nil, size: size, visibleFrame: frame)
+    @Test func restsAtTheBottomCenter() {
+        let placement = CardPlacement(anchor: .bottom, size: size, visibleFrame: frame)
         #expect(placement.origin == CGPoint(x: 941, y: 108))
+        #expect(!placement.growsDownward)
+    }
+
+    @Test(arguments: [(1500, 1289, 0.5), (2290, 1870, 420.0 / 422), (nil, 1870, 1)] as [(CGFloat?, CGFloat, CGFloat)])
+    func hangsFromTheMenuBarIcon(iconX: CGFloat?, x: CGFloat, anchorX: CGFloat) {
+        let placement = CardPlacement(anchor: .menuBar(iconX: iconX), size: size, visibleFrame: frame)
+        #expect(placement.origin == CGPoint(x: x, y: 1186))
+        #expect(abs(placement.anchorX - anchorX) < 0.01)
+        #expect(placement.growsDownward)
     }
 
     @Test(arguments: [
         CGPoint(x: 1150, y: 45), CGPoint(x: 2290, y: 45), CGPoint(x: 290, y: 1240),
         CGPoint(x: 20, y: 1250), CGPoint(x: 2290, y: 100), CGPoint(x: 1150, y: 675),
     ]) func staysOnScreenAndOffTheClick(click: CGPoint) {
-        let placement = CardPlacement(click: click, size: size, visibleFrame: frame)
+        let placement = CardPlacement(anchor: .click(click), size: size, visibleFrame: frame)
         let card = CGRect(origin: placement.origin, size: size)
         #expect(frame.contains(card))
         #expect(!card.contains(click))
         #expect((0...1).contains(placement.anchorX))
         #expect(placement.growsDownward == (click.y > card.maxY))
+    }
+}
+
+struct TrackpadSettingsTests {
+    private func unavailable(trackpad: [String: Int] = [:], dock: [String: Int] = [:], global: [String: Int] = [:]) -> Set<String> {
+        TrackpadSettings(trackpad: { trackpad[$0] }, dock: { dock[$0] }, global: { global[$0] }).unavailableTips
+    }
+
+    @Test func factorySettingsOnlyLackTapToDrag() {
+        #expect(unavailable() == ["tapDrag"])
+        #expect(unavailable(trackpad: ["Clicking": 1, "Dragging": 1]) == [])
+    }
+
+    @Test func threeFingerDragReplacesThreeFingerSwipes() {
+        let off = unavailable(trackpad: ["TrackpadThreeFingerVertSwipeGesture": 0, "TrackpadThreeFingerHorizSwipeGesture": 0])
+        #expect(off == ["tapDrag", "missionControl", "appWindows", "switchSpace"])
+    }
+
+    @Test func gesturesTurnedOffOneByOne() {
+        #expect(unavailable(dock: ["showAppExposeGestureEnabled": 0]).contains("appWindows"))
+        #expect(unavailable(global: ["AppleEnableSwipeNavigateWithScrolls": 0]).contains("swipeBack"))
+        #expect(unavailable(global: ["com.apple.trackpad.forceClick": 0]).contains("lookUp"))
+        #expect(unavailable(trackpad: ["TrackpadTwoFingerFromRightEdgeSwipeGesture": 0]).contains("notificationCenter"))
+    }
+
+    @Test func everyGestureItKnowsIsInTheCatalog() {
+        let allOff = TrackpadSettings(trackpad: { $0 == "ForceSuppressed" ? 1 : 0 }, dock: { _ in 0 }, global: { _ in 0 }).unavailableTips
+        let catalog = TipCatalog()
+        #expect(allOff.filter { catalog[$0]?.isGesture != true } == [])
     }
 }

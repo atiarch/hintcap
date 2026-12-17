@@ -16,6 +16,7 @@
 "key.enter" = "enter";
 "key.escape" = "esc";
 "key.space" = "boşluk";
+"key.volume" = "ses";
 
 /* Gesture steps */
 "gesture.twoFingers" = "2 parmak";
@@ -33,6 +34,7 @@
 "gesture.tap" = "dokun";
 "gesture.doubleTap" = "çift dokun";
 "gesture.drag" = "sürükle";
+"gesture.click" = "tıkla";
 "gesture.forceClick" = "Sert bas";
 
 /* Groups */
@@ -44,16 +46,53 @@
 "group.system" = "Ekran ve sistem";
 
 /* Menu */
-"menu.learning" = "Şu an öğrendiklerin (öğrenince tıkla)";
-"menu.allLearned" = "Hepsini öğrendin";
-"menu.allTips" = "Tüm kısayollar";
-"menu.showNow" = "Şimdi bir ipucu göster";
-"menu.sound" = "Kart çıkınca ses çal";
-"menu.reminders" = "30 dakikada bir hatırlat";
-"menu.clickHints" = "Tıkladığım şeyin kısayolunu göster";
-"menu.openAtLogin" = "Mac açılınca başlat";
+"menu.learning" = "Öğreniliyor · Bilince Tıkla";
+"menu.allLearned" = "Hepsini Öğrendin";
+"menu.showNow" = "Şimdi İpucu Göster";
+"menu.mute" = "%@ İçinde Sustur";
+"menu.allowClickHints" = "Tıklama İpuçlarını Aç…";
+"menu.appShortcuts" = "%@ Kısayolları…";
+"menu.window" = "Kısayollar ve Ayarlar…";
+"menu.installUpdate" = "Hintcap %@ Sürümünü Kur ve Yeniden Aç";
+"menu.installingUpdate" = "Güncelleme Kuruluyor…";
 "menu.quit" = "Hintcap’ten Çık";
-"menu.accessibility" = "Kısayol ipuçları";
+
+/* Window */
+"window.shortcuts" = "Kısayollar";
+"window.general" = "Genel";
+
+/* Shortcuts tab */
+"shortcuts.search" = "Kısayol ara";
+"shortcuts.source" = "Kısayolları gösterilen";
+"shortcuts.everywhere" = "Mac Temelleri";
+"shortcuts.none" = "Bu uygulamanın menülerinde kısayol yok";
+"shortcuts.needsAccess" = "İzin gerekiyor";
+"shortcuts.needsAccess.detail" = "Hintcap bir uygulamanın kısayollarını menülerinden okur. Buna Sistem Ayarları’nda izin ver.";
+"shortcuts.progress" = "%2$d kısayoldan %1$d tanesi öğrenildi. Bildiklerini işaretle, bir daha gösterilmez.";
+
+/* General tab */
+"general.clickHints" = "Tıkladığın şeyler için ipuçları";
+"general.clickHints.needsAccess" = "Sistem Ayarları’nda izin gerekir. Hintcap yazdıklarını asla okumaz.";
+"general.clickHints.privacy" = "Hintcap yazdıklarını asla okumaz.";
+"general.allow" = "İzin Ver…";
+"general.on" = "Açık";
+"general.reminders" = "30 dakikada bir hatırlat";
+"general.sound" = "İpuçlarında ses çal";
+"general.mutedApps" = "Susturulan uygulamalar";
+"general.mutedApps.detail" = "Bunlar öndeyken ipucu çıkmaz.";
+"general.addApp" = "Uygulama Ekle…";
+"general.unmute" = "Kaldır";
+"general.openAtLogin" = "Mac açılınca başlat";
+"general.automaticUpdates" = "Hintcap’i güncel tut";
+"general.automaticUpdates.detail" = "Günde bir kez GitHub’a bakar, yeni sürümü sen Mac’in başında değilken kurar.";
+"general.checkNow" = "Şimdi Denetle";
+"general.version" = "Sürüm";
+"general.install" = "%@ Sürümünü Kur";
+
+/* Updates */
+"update.failed" = "Güncelleme kurulamadı";
+"update.untrusted" = "İndirilen dosya gerçek bir Hintcap sürümü değil, bu yüzden kullanılmadı.";
+"update.tryAgain" = "Hiçbir şey değişmedi. Daha sonra yeniden dene ya da yeni sürümü GitHub’dan indir.";
 
 /* Tips */
 "tip.appWindows" = "Uygulamanın tüm pencerelerini göster";
@@ -115,3 +154,18 @@
 "tip.captureScreen" = "Tüm ekranın görüntüsünü al";
 "tip.captureTools" = "Ekran kaydı ve görüntü araçları";
 "tip.lockScreen" = "Ekranı kilitle";
+"tip.tilePair" = "İki pencereyi yan yana diz";
+"tip.closeAll" = "Uygulamanın tüm pencerelerini kapat";
+"tip.openInNewTab" = "Bağlantıyı yeni sekmede aç";
+"tip.findNext" = "Sonraki eşleşmeye geç";
+"tip.jumpDocument" = "Belgenin başına git (↓ sonuna)";
+"tip.dragCopy" = "Dosyayı taşımak yerine kopyala";
+"tip.viewModes" = "Simge, liste, sütun veya galeri görünümü";
+"tip.goToFolder" = "Yolunu yazarak klasöre git";
+"tip.downloads" = "İndirilenler’i aç";
+"tip.folderFromSelection" = "Seçili dosyaları yeni klasöre koy";
+"tip.controlCenter" = "Denetim Merkezi’ni aç";
+"tip.showNotifications" = "Bildirim Merkezi’ni aç";
+"tip.quickNote" = "Hızlı Not yaz";
+"tip.dictation" = "Konuşarak yaz";
+"tip.fineVolume" = "Sesi küçük adımlarla ayarla";

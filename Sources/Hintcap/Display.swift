@@ -18,6 +18,8 @@ extension Key {
         case .right: "arrow.right"
         case .up: "arrow.up"
         case .down: "arrow.down"
+        case .volume: "speaker.wave.2"
+        case .microphone: "microphone"
         case .character, .gesture: nil
         }
     }
@@ -25,8 +27,8 @@ extension Key {
     /// The small name printed below the symbol, as on the keyboard.
     var legend: String? {
         switch self {
-        case .command, .option, .control, .shift, .fn, .tab, .delete, .enter, .escape, .space: localized("key.\(token)")
-        case .left, .right, .up, .down, .character, .gesture: nil
+        case .command, .option, .control, .shift, .fn, .tab, .delete, .enter, .escape, .space, .volume: localized("key.\(token)")
+        case .left, .right, .up, .down, .microphone, .character, .gesture: nil
         }
     }
 
@@ -55,13 +57,25 @@ extension Key {
         case .right: "→"
         case .up: "↑"
         case .down: "↓"
-        case .fn, .space: localized("key.\(token)")
+        case .fn: "\u{1F310}\u{FE0E} "
+        case .space: localized("key.space")
+        case .volume: " " + localized("key.volume")
+        case .microphone: "\u{1F3A4}\u{FE0E}"
         case .character, .gesture: label ?? ""
         }
     }
 }
 
 extension Tip {
+    /// The whole shortcut in one line: "⇧⌘T", or the steps of a gesture.
+    var shortcutText: String {
+        let order = ["fn", "control", "option", "shift", "command"]   // the order macOS writes modifiers in
+        let sorted = keys.filter { order.contains($0.token) }.sorted { order.firstIndex(of: $0.token)! < order.firstIndex(of: $1.token)! }
+        let others = keys.filter { !order.contains($0.token) }
+        let text = (sorted + others).map(\.menuText).joined(separator: isGesture ? " " : "")
+        return isGesture ? text.prefix(1).localizedUppercase + text.dropFirst() : text
+    }
+
     var title: String {
         switch text {
         case .localized(let key): localized(key)
