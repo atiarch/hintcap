@@ -112,14 +112,12 @@ struct ShortcutsView: View {
     private func readCommands() async {
         guard let app = selection.app, ClickAccess.isGranted else { return commands = nil }
         if commands != nil, app != commandsOwner { commands = nil }
-        let result = await Self.read(app.pid)
+        let result = await MenuReader.read(app.pid)
         guard selection.app == app else { return }
         commandsOwner = app
         commands = result
     }
     @State private var commandsOwner: RunningApp?
-
-    @concurrent private static func read(_ pid: pid_t) async -> AppCommands { MenuReader.commands(of: pid) }
 
     private var sections: [Section] {
         if selection.app != nil {
@@ -144,13 +142,13 @@ struct ShortcutsView: View {
         String(format: localized("shortcuts.progress"), learnedCount, sections.map(\.tips.count).reduce(0, +))
     }
 
-    private func isLearned(_ tip: Tip) -> Bool { !catalog.learnedIDs(for: tip).isDisjoint(with: preferences.learned) }
+    private func isLearned(_ tip: Tip) -> Bool { !catalog.learnedIDs(for: tip).isDisjoint(with: preferences.known) }
 
     private func learned(_ tip: Tip) -> Binding<Bool> {
         Binding {
             isLearned(tip)
         } set: { isOn in
-            if isOn { preferences.learned.insert(tip.id) } else { preferences.learned.subtract(catalog.learnedIDs(for: tip)) }
+            preferences.setLearned(isOn ? [tip.id] : catalog.learnedIDs(for: tip), isOn)
         }
     }
 }

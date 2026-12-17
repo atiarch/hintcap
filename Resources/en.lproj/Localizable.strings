@@ -1,8 +1,5 @@
 /* Reasons */
 "reason.firstGoal" = "Your first goal";
-"reason.reminder" = "Reminder";
-"reason.shorterWay" = "There’s a shorter way";
-"reason.hasShortcut" = "There’s a shortcut for this";
 "reason.insteadOfMinimizing" = "Instead of minimizing";
 
 /* Key legends */
@@ -59,6 +56,7 @@
 
 /* Window */
 "window.shortcuts" = "Shortcuts";
+"window.hints" = "Hints";
 "window.general" = "General";
 
 /* Shortcuts tab */
@@ -70,14 +68,46 @@
 "shortcuts.needsAccess.detail" = "Hintcap reads an app’s shortcuts from its menus. Allow this in System Settings.";
 "shortcuts.progress" = "%d of %d learned. Check the ones you know and they won’t be shown again.";
 
+/* Hints tab */
+"hints.when" = "When to show them";
+"hints.click" = "When I click something that has a shortcut";
+"hints.hover" = "Before I click, when the pointer rests for";
+"hints.off" = "Off";
+"hints.missionControl" = "When I open Mission Control";
+"hints.windows" = "When I arrange windows by hand";
+"hints.reminders" = "Remind me of one every";
+"hints.frequency" = "Repeat the same hint";
+"hints.frequency.often" = "Often";
+"hints.frequency.normal" = "Sometimes";
+"hints.frequency.rarely" = "Rarely";
+"hints.card" = "The card";
+"hints.example" = "Show Example";
+"hints.position" = "Position";
+"hints.position.detail" = "Reminders hang from the menu bar, out of your way.";
+"hints.position.pointer" = "Next to the pointer";
+"hints.position.menuBar" = "Below the menu bar";
+"hints.position.bottom" = "Bottom center";
+"hints.size" = "Size";
+"hints.size.small" = "Small";
+"hints.size.medium" = "Medium";
+"hints.size.large" = "Large";
+"hints.duration" = "Stays for";
+"hints.sound" = "Play a sound";
+"hints.learning" = "Learning";
+"hints.learnsFromKeyboard" = "Notice what I already use";
+"hints.learnsFromKeyboard.detail" = "Stops teaching shortcuts such as ⌘⇥ once you’ve used them on several days. Hintcap sees what happened, never what you type.";
+"hints.progress" = "Progress";
+"hints.reset" = "Start Over…";
+"hints.reset.question" = "Forget everything you’ve learned?";
+"hints.reset.detail" = "All shortcuts will be taught again. Your settings stay as they are.";
+"hints.reset.confirm" = "Start Over";
+
 /* General tab */
-"general.clickHints" = "Hints for what you click";
-"general.clickHints.needsAccess" = "Needs access in System Settings. Hintcap never reads what you type.";
-"general.clickHints.privacy" = "Hintcap never reads what you type.";
+"general.access" = "Accessibility access";
+"general.access.needed" = "Needed to see what you point at and to read shortcuts from menus. Hintcap never reads what you type.";
+"general.access.privacy" = "Lets Hintcap see what you point at and read shortcuts from menus. It never reads what you type.";
 "general.allow" = "Allow…";
 "general.on" = "On";
-"general.reminders" = "Remind me every 30 minutes";
-"general.sound" = "Play a sound with hints";
 "general.mutedApps" = "Muted apps";
 "general.mutedApps.detail" = "No hints appear while these are in front.";
 "general.addApp" = "Add App…";

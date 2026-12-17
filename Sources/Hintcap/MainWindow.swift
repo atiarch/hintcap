@@ -8,11 +8,12 @@ final class MainWindow {
     private let selection = ShortcutsSelection()
     private var window: NSWindow?
 
-    init(library: TipLibrary, preferences: Preferences, updater: Updater, previewSound: @escaping () -> Void) {
+    init(library: TipLibrary, preferences: Preferences, updater: Updater, showExample: @escaping () -> Void) {
         makeTabs = { [selection] in
             [
                 Self.tab("window.shortcuts", symbol: "keyboard", ShortcutsView(library: library, preferences: preferences, selection: selection)),
-                Self.tab("window.general", symbol: "gearshape", GeneralView(preferences: preferences, updater: updater, previewSound: previewSound)),
+                Self.tab("window.hints", symbol: "lightbulb", HintsView(preferences: preferences, showExample: showExample)),
+                Self.tab("window.general", symbol: "gearshape", GeneralView(preferences: preferences, updater: updater)),
             ]
         }
     }

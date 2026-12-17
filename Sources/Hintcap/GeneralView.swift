@@ -4,7 +4,6 @@ import SwiftUI
 struct GeneralView: View {
     @Bindable var preferences: Preferences
     let updater: Updater
-    let previewSound: () -> Void
     @State private var hasClickAccess = ClickAccess.isGranted
     @State private var opensAtLogin = LoginItem.isEnabled
 
@@ -18,12 +17,9 @@ struct GeneralView: View {
                         Button(localized("general.allow")) { ClickAccess.request() }
                     }
                 } label: {
-                    Text(localized("general.clickHints"))
-                    Text(localized(hasClickAccess ? "general.clickHints.privacy" : "general.clickHints.needsAccess"))
+                    Text(localized("general.access"))
+                    Text(localized(hasClickAccess ? "general.access.privacy" : "general.access.needed"))
                 }
-                Toggle(localized("general.reminders"), isOn: $preferences.remindersEnabled)
-                Toggle(localized("general.sound"), isOn: $preferences.soundEnabled)
-                    .onChange(of: preferences.soundEnabled) { previewSound() }
             }
             Section {
                 ForEach(mutedApps) { app in

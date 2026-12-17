@@ -47,7 +47,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
             menu.addItem(.separator())
         }
 
-        let learning = library.catalog.current(learned: preferences.learned.union(TrackpadSettings.current.unavailableTips))
+        let learning = library.current(for: preferences)
         menu.addItem(.sectionHeader(title: localized(learning.isEmpty ? "menu.allLearned" : "menu.learning")))
         learning.forEach { menu.addItem(item(for: $0)) }
 
@@ -119,7 +119,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
 
     @objc private func markLearned(_ sender: NSMenuItem) {
         guard let id = sender.representedObject as? String else { return }
-        preferences.learned.insert(id)
+        preferences.setLearned([id], true)
     }
 
     @objc private func toggleMuted(_ sender: NSMenuItem) {

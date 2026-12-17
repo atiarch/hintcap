@@ -1,8 +1,5 @@
 /* Reasons */
 "reason.firstGoal" = "İlk hedefin";
-"reason.reminder" = "Hatırlatma";
-"reason.shorterWay" = "Daha kısa yolu var";
-"reason.hasShortcut" = "Bunun kısayolu var";
 "reason.insteadOfMinimizing" = "Küçültmek yerine";
 
 /* Key legends */
@@ -59,6 +56,7 @@
 
 /* Window */
 "window.shortcuts" = "Kısayollar";
+"window.hints" = "İpuçları";
 "window.general" = "Genel";
 
 /* Shortcuts tab */
@@ -70,14 +68,46 @@
 "shortcuts.needsAccess.detail" = "Hintcap bir uygulamanın kısayollarını menülerinden okur. Buna Sistem Ayarları’nda izin ver.";
 "shortcuts.progress" = "%2$d kısayoldan %1$d tanesi öğrenildi. Bildiklerini işaretle, bir daha gösterilmez.";
 
+/* Hints tab */
+"hints.when" = "Ne zaman çıksın";
+"hints.click" = "Kısayolu olan bir şeye tıklayınca";
+"hints.hover" = "Tıklamadan önce, imleç üstünde durunca";
+"hints.off" = "Kapalı";
+"hints.missionControl" = "Mission Control’ü açınca";
+"hints.windows" = "Pencereleri elle dizince";
+"hints.reminders" = "Arada bir hatırlat";
+"hints.frequency" = "Aynı ipucunu tekrarla";
+"hints.frequency.often" = "Sık sık";
+"hints.frequency.normal" = "Ara sıra";
+"hints.frequency.rarely" = "Nadiren";
+"hints.card" = "Kart";
+"hints.example" = "Örnek Göster";
+"hints.position" = "Konum";
+"hints.position.detail" = "Hatırlatmalar, önünü kapatmasın diye menü çubuğunun altında çıkar.";
+"hints.position.pointer" = "İmlecin yanında";
+"hints.position.menuBar" = "Menü çubuğunun altında";
+"hints.position.bottom" = "Altta ortada";
+"hints.size" = "Boyut";
+"hints.size.small" = "Küçük";
+"hints.size.medium" = "Orta";
+"hints.size.large" = "Büyük";
+"hints.duration" = "Ekranda kalma süresi";
+"hints.sound" = "Ses çal";
+"hints.learning" = "Öğrenme";
+"hints.learnsFromKeyboard" = "Zaten kullandıklarımı fark et";
+"hints.learnsFromKeyboard.detail" = "⌘⇥ gibi kısayolları birkaç ayrı gün kullanınca öğretmeyi bırakır. Hintcap ne olduğuna bakar, ne yazdığını görmez.";
+"hints.progress" = "İlerleme";
+"hints.reset" = "Baştan Başla…";
+"hints.reset.question" = "Öğrendiklerin unutulsun mu?";
+"hints.reset.detail" = "Bütün kısayollar yeniden öğretilir. Ayarların olduğu gibi kalır.";
+"hints.reset.confirm" = "Baştan Başla";
+
 /* General tab */
-"general.clickHints" = "Tıkladığın şeyler için ipuçları";
-"general.clickHints.needsAccess" = "Sistem Ayarları’nda izin gerekir. Hintcap yazdıklarını asla okumaz.";
-"general.clickHints.privacy" = "Hintcap yazdıklarını asla okumaz.";
+"general.access" = "Erişilebilirlik izni";
+"general.access.needed" = "Neyi gösterdiğini görmek ve menülerdeki kısayolları okumak için gerekir. Hintcap yazdıklarını asla okumaz.";
+"general.access.privacy" = "Neyi gösterdiğini görmesini ve menülerdeki kısayolları okumasını sağlar. Yazdıklarını asla okumaz.";
 "general.allow" = "İzin Ver…";
 "general.on" = "Açık";
-"general.reminders" = "30 dakikada bir hatırlat";
-"general.sound" = "İpuçlarında ses çal";
 "general.mutedApps" = "Susturulan uygulamalar";
 "general.mutedApps.detail" = "Bunlar öndeyken ipucu çıkmaz.";
 "general.addApp" = "Uygulama Ekle…";

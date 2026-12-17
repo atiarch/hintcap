@@ -4,11 +4,21 @@ import CoreGraphics
 public enum CardAnchor: Equatable, Sendable {
     /// Next to a click, so the hint is where the user is looking.
     case click(CGPoint)
+    /// Next to something the pointer rests on, with room for the app's own tooltip.
+    case hover(CGPoint)
     /// Hanging from the menu bar below Hintcap's icon, like the system's own volume display.
     /// For hints that come unasked, because it stays clear of what the user is typing.
     case menuBar(iconX: CGFloat?)
     /// Bottom center. For Mission Control, whose top edge holds the desktops.
     case bottom
+
+    /// The spot the card points at, if it has one.
+    public var point: CGPoint? {
+        switch self {
+        case .click(let point), .hover(let point): point
+        case .menuBar, .bottom: nil
+        }
+    }
 }
 
 /// Where the card goes and which way it grows.
@@ -20,6 +30,7 @@ public struct CardPlacement: Equatable, Sendable {
 
     private static let edgeMargin: CGFloat = 12
     private static let clickGap: CGFloat = 28
+    private static let tooltipGap: CGFloat = 48
     private static let restingGap: CGFloat = 24
     private static let menuBarGap: CGFloat = 8
     /// Clears the name label the Dock shows above an icon.
@@ -29,9 +40,11 @@ public struct CardPlacement: Equatable, Sendable {
         let target: CGPoint   // the point the card belongs to; only x is used for growing
         var y: CGFloat
         switch anchor {
-        case .click(let click):
+        case .click(let click), .hover(let click):
             target = click
-            y = click.y < frame.midY ? click.y + Self.clickGap : click.y - Self.clickGap - size.height
+            // Tooltips appear below the pointer.
+            let gapBelow = if case .hover = anchor { Self.tooltipGap } else { Self.clickGap }
+            y = click.y < frame.midY ? click.y + Self.clickGap : click.y - gapBelow - size.height
             if click.y < frame.minY { y = frame.minY + Self.dockGap }
             y = min(max(y, frame.minY + Self.edgeMargin), frame.maxY - size.height - Self.edgeMargin)
             growsDownward = click.y > y

@@ -32,32 +32,38 @@ final class HintPresenter {
 
     init(preferences: Preferences) { self.preferences = preferences }
 
-    func show(_ hint: Hint, at anchor: CardAnchor) {
+    func show(_ hint: Hint, at anchor: CardAnchor, silently: Bool = false) {
         guard let frame = screen(for: anchor)?.visibleFrame else { return }
         log.info("show \(hint.tip.id, privacy: .public) (\(hint.reason.rawValue, privacy: .public))")
 
-        let size = NSHostingView(rootView: HintCard(hint: hint, pressedKeys: 0)).fittingSize
+        let size = NSHostingView(rootView: HintCard(hint: hint, pressedKeys: 0, scale: preferences.cardSize.scale)).fittingSize
         let placement = CardPlacement(anchor: anchor, size: size, visibleFrame: frame)
 
         presentation?.cancel()
         state.isShown = false
         state.pressedKeys = 0
         state.hint = hint
+        state.scale = preferences.cardSize.scale
         state.growthAnchor = UnitPoint(x: placement.anchorX, y: placement.growsDownward ? 0 : 1)
         panel.setFrame(CGRect(origin: placement.origin, size: size).insetBy(dx: -Self.padding, dy: -Self.padding), display: true)
         panel.orderFrontRegardless()
 
         // A burst of cards makes one sound, not many.
-        if Date.now.timeIntervalSince(soundPlayedAt) > Self.soundGap { playSound() }
+        if !silently, Date.now.timeIntervalSince(soundPlayedAt) > Self.soundGap { playSound() }
         presentation = Task { await present(keyCount: hint.tip.keys.count) }
     }
 
+    func hide() {
+        presentation?.cancel()
+        presentation = Task { try? await dismiss() }
+    }
+
     private func screen(for anchor: CardAnchor) -> NSScreen? {
-        guard case .click(let point) = anchor else { return .main }
+        guard let point = anchor.point else { return .main }
         return NSScreen.screens.first { NSMouseInRect(point, $0.frame, false) } ?? .main
     }
 
-    func playSound() {
+    private func playSound() {
         guard preferences.soundEnabled, let sound else { return }
         soundPlayedAt = .now
         sound.stop()
@@ -68,18 +74,22 @@ final class HintPresenter {
     private func present(keyCount: Int) async {
         do {
             try await Task.sleep(for: .milliseconds(1))   // lets SwiftUI settle the hidden state first
-            withAnimation(.snappy(duration: 0.28, extraBounce: 0.14)) { state.isShown = true }
+            withAnimation(.snappy(duration: 0.24, extraBounce: 0.06)) { state.isShown = true }
             try await Task.sleep(for: .milliseconds(160))
             for pressed in 1...max(keyCount, 1) {
-                withAnimation(.snappy(duration: 0.2, extraBounce: 0.2)) { state.pressedKeys = pressed }
+                withAnimation(.snappy(duration: 0.18)) { state.pressedKeys = pressed }
                 try await Task.sleep(for: .milliseconds(110))
             }
             try await Task.sleep(for: .seconds(preferences.cardDuration))
-            withAnimation(.smooth(duration: 0.18)) { state.isShown = false }
-            try await Task.sleep(for: .milliseconds(250))
-            panel.orderOut(nil)
+            try await dismiss()
         } catch {
             // Replaced by a newer card, which now owns the panel.
         }
+    }
+
+    private func dismiss() async throws {
+        withAnimation(.smooth(duration: 0.18)) { state.isShown = false }
+        try await Task.sleep(for: .milliseconds(250))
+        panel.orderOut(nil)
     }
 }

@@ -31,6 +31,13 @@ import Observation
         NSWorkspace.shared.runningApplications.forEach(readMenus)
     }
 
+    /// The tips the user is learning now.
+    func current(for preferences: Preferences) -> [Tip] {
+        catalog.current(
+            learned: preferences.known.union(TrackpadSettings.current.unavailableTips),
+            frequent: preferences.habits.frequentClicks())
+    }
+
     private func refresh() {
         // Texts first, because a menu's own wording is better. Menus last, because they are what the user sees.
         var new = texts.merging(SystemShortcuts.facts)
@@ -48,14 +55,12 @@ import Observation
         guard let id = app.bundleIdentifier, MenuTips.apps.contains(id), AXIsProcessTrusted() else { return }
         if let last = menus[id], last.pid == pid, Date.now.timeIntervalSince(last.readAt) < Self.minimumReadInterval { return }
         Task {
-            let commands = await Self.read(pid)
+            let commands = await MenuReader.read(pid)
             guard commands.isComplete, !commands.groups.isEmpty else { return }
             menus[id] = (pid, .now, MenuTips.facts(app: id, commands: commands))
             refresh()
         }
     }
-
-    @concurrent private static func read(_ pid: pid_t) async -> AppCommands { MenuReader.commands(of: pid) }
 }
 
 /// Calls back when a shortcut is changed in System Settings.

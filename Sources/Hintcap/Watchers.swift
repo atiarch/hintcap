@@ -3,6 +3,8 @@ import AppKit
 /// Knows which app was in front, including just before a click changed it.
 final class FrontmostAppTracker {
     var onChange: ((NSRunningApplication) -> Void)?
+    /// Called with the app that was in front before.
+    var onSwitch: ((NSRunningApplication?) -> Void)?
     private(set) var current = NSWorkspace.shared.frontmostApplication
     private var previous: NSRunningApplication?
     private var changedAt = Date.distantPast
@@ -15,6 +17,9 @@ final class FrontmostAppTracker {
     /// A Dock click can activate the app before we get to look at the click.
     var appBeforeClick: NSRunningApplication? { Date.now.timeIntervalSince(changedAt) < 0.7 ? previous : current }
 
+    /// True also right after the app was hidden or quit, when another one has already taken its place.
+    func isOrWasInFront(_ app: NSRunningApplication) -> Bool { app == current || app == appBeforeClick }
+
     @objc private func activated(_ notification: Notification) {
         guard let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
               app != .current else { return }
@@ -22,6 +27,7 @@ final class FrontmostAppTracker {
             previous = current
             current = app
             changedAt = .now
+            onSwitch?(previous)
         }
         onChange?(app)
     }

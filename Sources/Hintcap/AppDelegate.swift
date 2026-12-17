@@ -19,13 +19,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         library: library,
         preferences: preferences,
         updater: updater,
-        previewSound: { [weak self] in self?.presenter.playSound() }
+        showExample: { [weak self] in self?.showExample() }
     )
 
     private lazy var updater = Updater(preferences: preferences)
     private let frontmost = FrontmostAppTracker()
     private let missionControl = MissionControlWatcher()
     private let dockSwitch = DockSwitchDetector()
+    private let hover = HoverWatcher()
+    private let windowDrag = WindowDragWatcher()
+    private lazy var keyboard = KeyboardWatcher(frontmost: frontmost)
+    /// What the pointer rests on while its hint is shown. Moving away takes the hint away too.
+    private var hoveredFrame: CGRect?
     private var policy = HintPolicy()
     private var reminderTimer: Timer?
     private var reminderIndex = 0
@@ -35,51 +40,92 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusMenu.install()
         updater.start()
 
-        NSEvent.addGlobalMonitorForEvents(matching: .leftMouseDown) { [weak self] _ in
-            MainActor.assumeIsolated { self?.handleClick(at: NSEvent.mouseLocation) }
+        NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .leftMouseUp]) { [weak self] event in
+            MainActor.assumeIsolated { self?.handleMouse(event) }
         }
         frontmost.onChange = { [weak self] app in
             guard let self else { return }
             library.readMenus(of: app)
             guard dockSwitch.isSwitch(to: app) else { return }
+            preferences.habits.recordClick("switchApp")
+            guard preferences.clickHintsEnabled else { return }
             showSwitchAppHint(at: .click(NSEvent.mouseLocation))
         }
-        missionControl.onOpen = { [weak self] in self?.showSwitchAppHint(at: .bottom, repeatGap: HintPolicy.missionControlGap) }
+        keyboard.onUse = { [weak self] tip in self?.recordKeyboard(tip) }
+        keyboard.start()
+        windowDrag.onArrange = { [weak self] tip, point in self?.handleArrangement(tip, at: point) }
+        hover.onRest = { [weak self] point in self?.handleRest(at: point) }
+        hover.onMove = { [weak self] point in self?.handleMove(to: point) }
+        applySettings()
+        missionControl.onOpen = { [weak self] in
+            guard let self, preferences.missionControlHintsEnabled else { return }
+            showSwitchAppHint(at: .bottom, for: .missionControl)
+        }
         missionControl.start()
         library.update()
-
-        let interval = preferences.reminderInterval
-        let timer = Timer(timeInterval: interval, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.remindIfActive() }
-        }
-        timer.tolerance = interval / 15
-        RunLoop.main.add(timer, forMode: .common)
-        reminderTimer = timer
 
         // Once, to show where Hintcap lives. At every launch it would only be in the way.
         guard !preferences.hasWelcomed else { return }
         Task {
             try? await Task.sleep(for: .seconds(1))   // the icon has no place in the menu bar yet
-            if let goal = currentTips.first { presenter.show(Hint(goal, .firstGoal), at: menuBar) }
+            if let goal = currentTips.first { show(Hint(goal, .firstGoal), at: menuBar) }
             preferences.hasWelcomed = true
         }
     }
 
-    private var currentTips: [Tip] { library.catalog.current(learned: skippedTips) }
+    // MARK: Settings
 
-    /// Tips that are known already or whose gesture is turned off in System Settings.
-    private var skippedTips: Set<String> { preferences.learned.union(TrackpadSettings.current.unavailableTips) }
+    /// Runs again whenever one of the settings it reads changes.
+    private func applySettings() {
+        let (hoverDelay, interval) = withObservationTracking {
+            (preferences.hoverDelay, preferences.reminderInterval)
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.applySettings() }
+        }
+        hover.restTime = hoverDelay > 0 ? hoverDelay : nil
+        guard interval != reminderTimer?.timeInterval ?? 0 else { return }
+        reminderTimer?.invalidate()
+        reminderTimer = nil
+        guard interval > 0 else { return }
+        let timer = Timer(timeInterval: max(interval, 10), repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.remindIfActive() }
+        }
+        timer.tolerance = interval / 15
+        RunLoop.main.add(timer, forMode: .common)
+        reminderTimer = timer
+    }
 
-    private var menuBar: CardAnchor { .menuBar(iconX: NSScreen.main.flatMap { statusMenu.iconX(in: $0.frame) }) }
+    private func showExample() {
+        guard let tip = currentTips.first ?? library.catalog["switchApp"] else { return }
+        show(Hint(tip, .reminder), at: .click(NSEvent.mouseLocation))
+    }
+
+    private func recordKeyboard(_ tip: String) {
+        guard preferences.learnsFromKeyboard else { return }
+        preferences.habits.recordKeyboard(tip)
+    }
+
+    // MARK: Showing
+
+    /// Every card goes where the user wants it.
+    private func show(_ hint: Hint, at natural: CardAnchor, silently: Bool = false) {
+        hoveredFrame = nil
+        presenter.show(hint, at: preferences.cardPosition.anchor(natural, iconX: iconX), silently: silently)
+    }
+
+    private var currentTips: [Tip] { library.current(for: preferences) }
+
+    private var iconX: CGFloat? { NSScreen.main.flatMap { statusMenu.iconX(in: $0.frame) } }
+    private var menuBar: CardAnchor { .menuBar(iconX: iconX) }
 
     private func isMuted(_ app: NSRunningApplication?) -> Bool {
         app?.bundleIdentifier.map(preferences.mutedApps.contains) ?? false
     }
 
-    private func showSwitchAppHint(at anchor: CardAnchor, repeatGap: TimeInterval = HintPolicy.repeatGap) {
+    private func showSwitchAppHint(at anchor: CardAnchor, for trigger: HintPolicy.Trigger = .click) {
         guard !isMuted(frontmost.appBeforeClick), let tip = library.catalog["switchApp"],
-              policy.shouldShow(tip, learned: preferences.learned, repeatGap: repeatGap) else { return }
-        presenter.show(Hint(tip, .shorterWay), at: anchor)
+              policy.shouldShow(tip, for: trigger, learned: preferences.known, frequency: preferences.frequency) else { return }
+        show(Hint(tip, .shorterWay), at: anchor)
     }
 
     /// Opening the app again, for example from Spotlight, shows its window.
@@ -90,39 +136,100 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: Clicks
 
-    private func handleClick(at point: NSPoint) {
+    private func handleMouse(_ event: NSEvent) {
+        let point = NSEvent.mouseLocation
+        guard event.type == .leftMouseDown else { return windowDrag.mouseUp(at: point, clickCount: event.clickCount) }
+        hover.cancel()
+        hoveredFrame = nil   // the hint stays for a while after the click it was about
         // Picking a window in Mission Control is not a click on that window's controls.
         guard !missionControl.isOpen else { return }
+        if preferences.windowHintsEnabled { windowDrag.mouseDown(at: point) }
         let app = frontmost.appBeforeClick
         guard !isMuted(app) else { return }
-        guard AXIsProcessTrusted() else { return dockSwitch.registerClick(at: point) }
-        inspector.inspect(point, classifier: ClickClassifier(catalog: library.catalog), frontmostApp: app?.bundleURL, learned: skippedTips) { [weak self] hint in
-            self?.offer(hint, at: point)
+        guard ClickAccess.isGranted else { return dockSwitch.registerClick(at: point) }
+        inspect(point, in: app) { [weak self] match in
+            let tip = match.hint.tip
+            guard let self else { return }
+            preferences.habits.recordClick(tip.id, in: HintPolicy.isCounted(tip) ? app?.bundleIdentifier : nil)
+            if preferences.clickHintsEnabled { offer(match.hint, at: .click(point)) }
         }
     }
 
-    private func offer(_ hint: Hint, at point: NSPoint) {
+    private func inspect(_ point: NSPoint, in app: NSRunningApplication?, includesMenus: Bool = true, completion: @escaping @MainActor (ClickInspector.Match) -> Void) {
+        inspector.inspect(
+            point, classifier: ClickClassifier(catalog: library.catalog), frontmostApp: app?.bundleURL,
+            learned: preferences.known.union(TrackpadSettings.current.unavailableTips), includesMenus: includesMenus, completion: completion)
+    }
+
+    private func handleArrangement(_ id: String, at point: NSPoint) {
+        guard !isMuted(frontmost.current), let tip = library.catalog[id] else { return }
+        preferences.habits.recordClick(id)
+        offer(Hint(tip, .shorterWay), at: .click(point))
+    }
+
+    @discardableResult
+    private func offer(_ hint: Hint, at anchor: CardAnchor, for trigger: HintPolicy.Trigger = .click) -> Bool {
         let tip = hint.tip
-        guard policy.shouldShow(tip, learned: preferences.learned, timesShown: preferences.timesShown(tip)) else { return }
+        guard policy.shouldShow(
+            tip, for: trigger, learned: preferences.known, timesShown: preferences.timesShown(tip), frequency: preferences.frequency)
+        else { return false }
         if HintPolicy.isCounted(tip) { preferences.countShown(tip) }
         // Suggestions open right below address and search fields; don't cover them.
         let opensSuggestions = ["addressBar", "find"].contains(tip.id)
-        presenter.show(hint, at: opensSuggestions ? menuBar : .click(point))
+        show(hint, at: opensSuggestions ? menuBar : anchor, silently: trigger == .hover)
+        return true
+    }
+
+    // MARK: Before the click
+
+    private func handleRest(at point: NSPoint) {
+        let app = frontmost.current
+        // A menu shows its shortcuts itself.
+        guard !missionControl.isOpen, !isMuted(app), ClickAccess.isGranted else { return }
+        inspect(point, in: app, includesMenus: false) { [weak self] match in
+            // The answer may come when the pointer has already moved on.
+            guard let self, match.frame.contains(NSEvent.mouseLocation),
+                  offer(match.hint, at: .hover(point), for: .hover) else { return }
+            hoveredFrame = match.frame
+        }
+    }
+
+    private func handleMove(to point: NSPoint) {
+        guard let frame = hoveredFrame, !frame.insetBy(dx: -8, dy: -8).contains(point) else { return }
+        hoveredFrame = nil
+        presenter.hide()
     }
 
     // MARK: Reminders
 
     private func remindIfActive() {
         // Stay quiet while the user is away or watching a video.
-        guard preferences.remindersEnabled, UserActivity.idleTime < 60, !isMuted(frontmost.current) else { return }
+        guard UserActivity.idleTime < 60, !isMuted(frontmost.current) else { return }
         showNextReminder()
     }
 
     private func showNextReminder() {
         library.update()
-        let tips = currentTips
-        guard !tips.isEmpty else { return }
-        presenter.show(Hint(tips[reminderIndex % tips.count], .reminder), at: menuBar)
-        reminderIndex += 1
+        Task {
+            // What the user keeps clicking in the app they are using is worth more than a general tip.
+            let commands = await frequentCommands(in: frontmost.current)
+            let tips = commands.isEmpty ? currentTips : commands
+            guard !tips.isEmpty else { return }
+            let tip = tips[reminderIndex % tips.count]
+            reminderIndex += 1
+            if HintPolicy.isCounted(tip) { preferences.countShown(tip) }
+            show(Hint(tip, .reminder), at: menuBar)
+        }
+    }
+
+    private func frequentCommands(in app: NSRunningApplication?) async -> [Tip] {
+        guard let app, let id = app.bundleIdentifier, ClickAccess.isGranted else { return [] }
+        let frequent = preferences.habits.frequentCommands(in: id)
+        guard !frequent.isEmpty else { return [] }
+        // The menus know the command's name, and whether it still has this shortcut.
+        let tips = await MenuReader.read(app.processIdentifier).groups.flatMap(\.tips)
+        return frequent.compactMap { id in tips.first { $0.id == id } }.filter {
+            library.catalog.learnedIDs(for: $0).isDisjoint(with: preferences.known) && preferences.timesShown($0) < preferences.frequency.maxMenuHints
+        }
     }
 }

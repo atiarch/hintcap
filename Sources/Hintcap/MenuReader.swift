@@ -7,6 +7,9 @@ nonisolated enum MenuReader {
     /// An app that doesn't answer must not keep us waiting.
     private static let timeLimit: TimeInterval = 2
 
+    /// Off the main thread, because it can take a fifth of a second.
+    @concurrent static func read(_ pid: pid_t) async -> AppCommands { commands(of: pid) }
+
     static func commands(of pid: pid_t) -> AppCommands {
         let app = AXUIElementCreateApplication(pid)
         AXUIElementSetMessagingTimeout(app, 0.5)
@@ -85,6 +88,14 @@ nonisolated extension AXUIElement {
         guard AXUIElementCopyAttributeValue(self, attribute as CFString, &value) == .success,
               let value, CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
         return unsafeDowncast(value, to: AXUIElement.self)
+    }
+
+    /// With the origin at the top left of the main screen, as the accessibility API has it.
+    var frame: CGRect {
+        var origin = CGPoint.zero, size = CGSize.zero
+        guard let position: AXValue = value(kAXPositionAttribute), let extent: AXValue = value(kAXSizeAttribute),
+              AXValueGetValue(position, .cgPoint, &origin), AXValueGetValue(extent, .cgSize, &size) else { return .zero }
+        return CGRect(origin: origin, size: size)
     }
 
     var children: [AXUIElement] { value(kAXChildrenAttribute) ?? [] }

@@ -10,7 +10,9 @@ swift test                          # unit tests
 ```
 
 - `Sources/HintcapCore` decides what to show, when and where. It has no UI and no system state, and it is where tests belong.
-- `Sources/Hintcap` is the app: it watches for slow paths, asks the accessibility API what was clicked, and draws the card.
+- `Sources/Hintcap` is the app: it watches for slow paths, asks the accessibility API what is under the pointer, and draws the card.
+
+Hintcap runs all day, so it must cost nothing while the Mac is idle. Wait for events instead of polling, and measure changes to anything that follows the pointer.
 
 To see which hints fire and why:
 

@@ -46,16 +46,16 @@ struct LocalizationTests {
         let sources = Self.resources.deletingLastPathComponent().appending(path: "Sources/Hintcap")
         let code = try FileManager.default.contentsOfDirectory(at: sources, includingPropertiesForKeys: nil)
             .map { try String(contentsOf: $0, encoding: .utf8) }.joined()
-        let pattern = /"((?:menu|window|shortcuts|general|update)\.[A-Za-z.]+)"/
+        let pattern = /"((?:menu|window|shortcuts|hints|general|update)\.[A-Za-z.]+)"/
         let used = Set(code.matches(of: pattern).map { String($0.1) })
-        let defined = Set(try Self.strings("en").keys.filter { $0.wholeMatch(of: /(?:menu|window|shortcuts|general|update)\..+/) != nil })
+        let defined = Set(try Self.strings("en").keys.filter { $0.wholeMatch(of: /(?:menu|window|shortcuts|hints|general|update)\..+/) != nil })
         #expect(used == defined)
     }
 
     @Test func everythingTheCatalogShowsHasText() throws {
         let english = try Self.strings("en")
         let catalog = TipCatalog()
-        var needed = catalog.groups.map { "group.\($0.id)" } + HintReason.allCases.map { "reason.\($0.rawValue)" }
+        var needed = catalog.groups.map { "group.\($0.id)" } + HintReason.allCases.filter(\.needsExplanation).map { "reason.\($0.rawValue)" }
         for tip in catalog.groups.flatMap(\.tips) {
             if case .localized(let key) = tip.text { needed.append(key) }
             for case .gesture(let step) in tip.keys { needed.append("gesture.\(step)") }

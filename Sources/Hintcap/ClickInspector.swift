@@ -1,19 +1,34 @@
 import AppKit
 import HintcapCore
 
-/// Asks the accessibility API what is under a click. Needs the user's permission.
+/// Asks the accessibility API what is under the pointer. Needs the user's permission.
 final class ClickInspector {
+    struct Match: Sendable {
+        let hint: Hint
+        /// Where the element is, in AppKit coordinates.
+        let frame: CGRect
+    }
+
     private let queue = DispatchQueue(label: "ClickInspector", qos: .userInteractive)
     private let lookup = ClickLookup()
 
-    /// - Parameter point: Screen position in AppKit coordinates.
-    func inspect(_ point: NSPoint, classifier: ClickClassifier, frontmostApp: URL?, learned: Set<String>, completion: @escaping @MainActor (Hint) -> Void) {
+    /// - Parameters:
+    ///   - point: Screen position in AppKit coordinates.
+    ///   - includesMenus: Whether menu items count.
+    func inspect(
+        _ point: NSPoint, classifier: ClickClassifier, frontmostApp: URL?, learned: Set<String>, includesMenus: Bool = true,
+        completion: @escaping @MainActor (Match) -> Void
+    ) {
         guard let screenHeight = NSScreen.screens.first?.frame.height else { return }
         let position = CGPoint(x: point.x, y: screenHeight - point.y)
         // Off the main thread: a busy app may take its time to answer.
         queue.async { [lookup] in
-            guard let hint = lookup.hint(at: position, classifier: classifier, frontmostApp: frontmostApp, learned: learned) else { return }
-            DispatchQueue.main.async { completion(hint) }
+            guard let (hint, element) = lookup.hint(
+                at: position, classifier: classifier, frontmostApp: frontmostApp, learned: learned, includesMenus: includesMenus) else { return }
+            var frame = element.frame
+            frame.origin.y = screenHeight - frame.maxY
+            let match = Match(hint: hint, frame: frame)
+            DispatchQueue.main.async { completion(match) }
         }
     }
 }
@@ -26,7 +41,9 @@ private nonisolated final class ClickLookup: @unchecked Sendable {
 
     private var cache: (pid: pid_t, commands: AppCommands, readAt: Date)?
 
-    func hint(at position: CGPoint, classifier: ClickClassifier, frontmostApp: URL?, learned: Set<String>) -> Hint? {
+    func hint(
+        at position: CGPoint, classifier: ClickClassifier, frontmostApp: URL?, learned: Set<String>, includesMenus: Bool
+    ) -> (Hint, AXUIElement)? {
         let system = AXUIElementCreateSystemWide()
         AXUIElementSetMessagingTimeout(system, 0.3)
         var clicked: AXUIElement?
@@ -37,8 +54,11 @@ private nonisolated final class ClickLookup: @unchecked Sendable {
             guard let current = element else { return nil }
             let description = ClickedElement(current)
             log.debug("element \(description.role, privacy: .public) \(description.subrole, privacy: .public) \(description.identifier, privacy: .private)")
-            if let hint = classifier.hint(for: description, frontmostApp: frontmostApp, learned: learned) { return hint }
-            if Self.buttonRoles.contains(description.role) { return buttonHint(current, classifier: classifier, learned: learned) }
+            if !includesMenus, [kAXMenuItemRole, kAXMenuBarItemRole].contains(description.role) { return nil }
+            if let hint = classifier.hint(for: description, frontmostApp: frontmostApp, learned: learned) { return (hint, current) }
+            if Self.buttonRoles.contains(description.role) {
+                return buttonHint(current, classifier: classifier, learned: learned).map { ($0, current) }
+            }
             element = current.element(kAXParentAttribute)
         }
         return nil

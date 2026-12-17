@@ -103,7 +103,7 @@ struct HintPolicyTests {
     @Test func spacesHintsOut() {
         var policy = HintPolicy()
         let shown = [(close, 0.0), (hide, 1), (hide, 4), (close, 10), (close, 21)].map { tip, seconds in
-            policy.shouldShow(tip, learned: [], timesShown: 0, now: start + seconds)
+            policy.shouldShow(tip, for: .click, learned: [], timesShown: 0, now: start + seconds)
         }
         #expect(shown == [true, false, true, false, true])
     }
@@ -111,20 +111,28 @@ struct HintPolicyTests {
     @Test func missionControlRepeatsRarely() {
         var policy = HintPolicy()
         let shown = [0.0, 25, 599, 601].map { seconds in
-            policy.shouldShow(hide, learned: [], repeatGap: HintPolicy.missionControlGap, now: start + seconds)
+            policy.shouldShow(hide, for: .missionControl, learned: [], now: start + seconds)
         }
         #expect(shown == [true, false, false, true])
     }
 
+    @Test func clicksNeedNotWaitForARestingPointer() {
+        var policy = HintPolicy()
+        let shown = [(close, HintPolicy.Trigger.hover, 0.0), (hide, .click, 1), (close, .hover, 60), (close, .click, 61)].map { tip, trigger, seconds in
+            policy.shouldShow(tip, for: trigger, learned: [], now: start + seconds)
+        }
+        #expect(shown == [true, true, false, true])
+    }
+
     @Test func skipsLearnedTips() {
         var policy = HintPolicy()
-        let shown = policy.shouldShow(close, learned: ["close"], timesShown: 0, now: start)
+        let shown = policy.shouldShow(close, for: .click, learned: ["close"], timesShown: 0, now: start)
         #expect(!shown)
     }
 
     @Test(arguments: [(7, true), (8, false)]) func retiresMenuHints(timesShown: Int, expected: Bool) {
         var policy = HintPolicy()
-        let shown = policy.shouldShow(menu, learned: [], timesShown: timesShown, now: start)
+        let shown = policy.shouldShow(menu, for: .click, learned: [], timesShown: timesShown, now: start)
         #expect(shown == expected)
     }
 }
@@ -157,6 +165,31 @@ struct CardPlacementTests {
         #expect(!card.contains(click))
         #expect((0...1).contains(placement.anchorX))
         #expect(placement.growsDownward == (click.y > card.maxY))
+    }
+}
+
+struct HintSettingsTests {
+    @Test func positionsOverrideTheNaturalPlace() {
+        let click = CardAnchor.click(.zero)
+        #expect(CardPosition.pointer.anchor(click, iconX: 5) == click)
+        #expect(CardPosition.menuBar.anchor(click, iconX: 5) == .menuBar(iconX: 5))
+        #expect(CardPosition.menuBar.anchor(.bottom, iconX: 5) == .bottom, "Mission Control covers the menu bar")
+        #expect(CardPosition.bottom.anchor(.menuBar(iconX: 5), iconX: 5) == .bottom)
+    }
+
+    @Test(arguments: [(HintFrequency.often, 5.0), (.normal, 21), (.rarely, 121)]) func frequencyChangesTheGap(frequency: HintFrequency, gap: TimeInterval) {
+        var policy = HintPolicy()
+        let tip = Tip(id: "close", keys: []), start = Date(timeIntervalSinceReferenceDate: 0)
+        let shown = [0, gap - 2, gap].map { policy.shouldShow(tip, for: .click, learned: [], frequency: frequency, now: start + $0) }
+        #expect(shown == [true, false, true])
+    }
+}
+
+struct HoverPlacementTests {
+    @Test func leavesRoomForATooltip() {
+        let frame = CGRect(x: 0, y: 84, width: 2304, height: 1182), size = CGSize(width: 300, height: 46)
+        #expect(CardPlacement(anchor: .hover(CGPoint(x: 900, y: 1200)), size: size, visibleFrame: frame).origin.y == 1106)
+        #expect(CardPlacement(anchor: .hover(CGPoint(x: 900, y: 45)), size: size, visibleFrame: frame).origin.y == 132, "above the Dock's labels")
     }
 }
 

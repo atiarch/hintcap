@@ -17,12 +17,15 @@ Cheat sheets only help if you remember to open them. Hintcap turns up at the mom
 | Click a window's close, minimize or full-screen button | ⌘ W, ⌘ H or fn F |
 | Click a tab or a search field | ⌘ 1…9 or ⌘ F |
 | Use Safari's address bar or toolbar | The shortcut or trackpad gesture |
+| Drag a window to half of the screen, or make it fill the screen | fn ⌃ ← or fn ⌃ F |
 
-It also reminds you of one tip every 30 minutes while you're active. Three tips are taught at a time, most useful first. Click one in the menu when you know it and the next takes its place. **Shortcuts and Settings…** has the full, searchable list: 73 for macOS itself, including 15 trackpad gestures, and all the shortcuts of any app that's open.
+Rest the pointer on a button or a Dock icon for half a second and the hint comes before the click. It leaves when the pointer does.
+
+Hintcap also reminds you of one tip every 30 minutes while you're active, preferably something you keep clicking in the app you're using. Three tips are taught at a time: what you often do the slow way, then the most useful ones. Click one in the menu when you know it and the next takes its place. Some retire by themselves once you've used them on several days, such as ⌘ ⇥ and ⌘ H, and return if you go back to clicking. **Shortcuts and Settings…** has the full, searchable list: 73 for macOS itself, including 15 trackpad gestures, and all the shortcuts of any app that's open.
 
 App shortcuts come from each app's own menus, so they're in your language and right for your keyboard and version. Their icons are the ones macOS and the app itself use. Changes show up without restarting Hintcap. The built-in list is checked against your Mac too: macOS's active shortcuts, the menus of Safari and Finder, and the key bindings for text. If you changed a shortcut Hintcap teaches the new one, and if you turned it off it isn't taught.
 
-Hints are spaced out, menu hints retire after eight showings, and gestures you've turned off in System Settings aren't taught. Sound and reminders can be turned off, and so can hints in any app: bring it to the front and choose **Mute Hints in …** in Hintcap's menu.
+Hints are spaced out, menu hints retire after eight showings, and gestures you've turned off in System Settings aren't taught. You choose when hints appear, where, how large, how long and how often. To silence them in one app, bring it to the front and choose **Mute Hints in …** in Hintcap's menu.
 
 ## Install
 
@@ -45,10 +48,10 @@ To get hints for what you click, choose **Turn On Hints for Clicks…** in that 
 
 ## Privacy
 
-- **No keystrokes.** Hintcap never reads what you type. That is also why you mark tips as learned yourself.
+- **No keystrokes.** Hintcap never reads what you type. It recognizes a few shortcuts by their effect: an app was hidden, and the keyboard was used a moment before.
 - **One network request.** Once a day Hintcap asks GitHub for the latest version, and sends nothing about you or your Mac beyond what any web request does. When there is a new version, it downloads that too. You can turn both off in its settings.
-- **Only what you click.** With accessibility access, it reads the clicked element's type and identifier, a button's name, the elements that enclose it, and which app a Dock icon belongs to. It also reads the titles and shortcuts in the menus of the app you're using. None of these names are stored.
-- **Little on disk.** It stores your settings, the tips you've learned, how often each menu shortcut was shown, and the apps you've muted.
+- **Only what you point at.** With accessibility access, it reads the type and identifier of the element you click or rest the pointer on, a button's name, the elements that enclose it, and which app a Dock icon belongs to. It also reads the titles and shortcuts in the menus of the app you're using, and that app's menu files for their icons. None of these names are stored.
+- **Little on disk.** It stores your settings, the tips you've learned, the apps you've muted, how often each menu shortcut was shown, and how often you used a shortcut or clicked instead, by app. **Start Over…** deletes the tips and counts.
 
 macOS's accessibility permission is broader than what Hintcap uses: it lets an app read and control others. Where macOS offers to limit access to apps you choose, that is enough for hints in those apps.
 

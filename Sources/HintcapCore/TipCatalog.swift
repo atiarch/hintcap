@@ -17,9 +17,13 @@ public struct TipCatalog: Sendable {
     public subscript(id: String) -> Tip? { byID[id] }
     public var count: Int { byID.count }
 
-    /// The tips being taught now: the first few, in teaching order, not yet learned.
-    public func current(learned: Set<String>, limit: Int = 3) -> [Tip] {
-        Array(Self.teachingOrder.lazy.filter { !learned.contains($0) }.compactMap { byID[$0] }.prefix(limit))
+    /// The tips being taught now: the first few that aren't learned yet.
+    /// - Parameter frequent: What the user often does the slow way, and how often. These come before the teaching order.
+    public func current(learned: Set<String>, frequent: [String: Double] = [:], limit: Int = 3) -> [Tip] {
+        let order = Self.teachingOrder.enumerated().sorted {
+            (frequent[$1.element] ?? 0, $0.offset) < (frequent[$0.element] ?? 0, $1.offset)
+        }
+        return Array(order.lazy.map(\.element).filter { !learned.contains($0) }.compactMap { byID[$0] }.prefix(limit))
     }
 
     /// Most useful first.

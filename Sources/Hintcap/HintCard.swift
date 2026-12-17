@@ -7,6 +7,7 @@ import SwiftUI
     /// How many keys are lit, counted from the first one to press.
     var pressedKeys = 0
     var growthAnchor = UnitPoint.bottom
+    var scale: CGFloat = 1
 }
 
 struct CardStage: View {
@@ -16,8 +17,8 @@ struct CardStage: View {
     var body: some View {
         ZStack {
             if state.isShown, let hint = state.hint {
-                HintCard(hint: hint, pressedKeys: state.pressedKeys)
-                    .transition(reduceMotion ? .opacity : .scale(scale: 0.82, anchor: state.growthAnchor).combined(with: .opacity))
+                HintCard(hint: hint, pressedKeys: state.pressedKeys, scale: state.scale)
+                    .transition(reduceMotion ? .opacity : .scale(scale: 0.92, anchor: state.growthAnchor).combined(with: .opacity))
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -27,57 +28,55 @@ struct CardStage: View {
 struct HintCard: View {
     let hint: Hint
     let pressedKeys: Int
+    var scale: CGFloat = 1
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        HStack(spacing: 18) {
-            HStack(spacing: 7) {
+        HStack(spacing: 12 * scale) {
+            HStack(spacing: 4 * scale) {
                 ForEach(Array(hint.tip.keys.enumerated()), id: \.offset) { index, key in
-                    KeyCap(key: key, isPressed: index < pressedKeys)
+                    KeyCap(key: key, isPressed: index < pressedKeys, scale: scale)
                 }
             }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(hint.reason.title).font(.system(size: 13)).opacity(0.75)
-                HStack(spacing: 7) {
-                    if let icon = hint.tip.icon { Image(nsImage: icon).accessibilityHidden(true) }
-                    Text(hint.tip.title)
-                }
-                .font(.system(size: 18, weight: .medium))
+            HStack(spacing: 6 * scale) {
+                Text(hint.tip.title).fontWeight(.medium)
+                if hint.reason.needsExplanation { Text(hint.reason.title).opacity(0.65) }
             }
+            .font(.system(size: 14 * scale))
         }
         .lineLimit(1)
         .fixedSize()
-        .padding(.vertical, 10)
-        .padding(.leading, 10)
-        .padding(.trailing, 24)
+        .padding(.vertical, 6 * scale)
+        .padding(.leading, 6 * scale)
+        .padding(.trailing, 16 * scale)
         // Glass alone leaves white text too faint over a white page.
-        .background(colorScheme == .dark ? Color.black.opacity(0.42) : Color.white.opacity(0.3), in: .rect(cornerRadius: 22))
-        .glassEffect(.regular, in: .rect(cornerRadius: 22))
+        .background(colorScheme == .dark ? Color.black.opacity(0.42) : Color.white.opacity(0.3), in: .rect(cornerRadius: 15 * scale))
+        .glassEffect(.regular, in: .rect(cornerRadius: 15 * scale))
     }
 }
 
 struct KeyCap: View {
     let key: Key
     let isPressed: Bool
+    let scale: CGFloat
 
     var body: some View {
-        VStack(spacing: 1) {
+        VStack(spacing: 0) {
             if let symbol = key.symbolName {
                 Image(systemName: symbol)
-                    .font(.system(size: key.legend == nil ? 18 : 15, weight: .medium))
-                    .frame(height: 22)
+                    .font(.system(size: (key.legend == nil ? 13 : 11) * scale, weight: .medium))
+                    .frame(height: 15 * scale)
             }
             if let legend = key.legend {
-                Text(legend).font(.system(size: 10, weight: .medium)).opacity(isPressed ? 1 : 0.7)
+                Text(legend).font(.system(size: 9 * scale, weight: .medium)).opacity(isPressed ? 1 : 0.75)
             }
             if let label = key.label {
-                Text(label).font(.system(size: key.isGesture ? 17 : 21, weight: .semibold))
+                Text(label).font(.system(size: (key.isGesture ? 13 : 15) * scale, weight: .semibold))
             }
         }
         .foregroundStyle(isPressed ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
-        .padding(.horizontal, 10)
-        .frame(minWidth: 48, minHeight: 48)
-        .background(isPressed ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.primary.opacity(0.12)), in: .rect(cornerRadius: 12))
-        .scaleEffect(isPressed ? 1 : 0.94)
+        .padding(.horizontal, 7 * scale)
+        .frame(minWidth: 34 * scale, minHeight: 34 * scale)
+        .background(isPressed ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.primary.opacity(0.12)), in: .rect(cornerRadius: 9 * scale))
     }
 }

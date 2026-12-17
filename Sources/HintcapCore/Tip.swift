@@ -34,9 +34,12 @@ public struct TipGroup: Identifiable, Sendable {
     }
 }
 
-/// Why a hint is on screen. Shown as the small line above the tip.
+/// Why a hint is on screen.
 public enum HintReason: String, CaseIterable, Sendable {
     case firstGoal, reminder, shorterWay, hasShortcut, insteadOfMinimizing
+
+    /// Usually the moment says it all. These need a few words next to the tip.
+    public var needsExplanation: Bool { self == .firstGoal || self == .insteadOfMinimizing }
 }
 
 public struct Hint: Equatable, Sendable {
