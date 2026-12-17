@@ -22,8 +22,8 @@ public enum CardAnchor: Equatable, Sendable {
     }
 }
 
-/// Where the card goes, by the same rules as the system's popovers: centered on the element and below it,
-/// or above it where there is no room.
+/// Where the card goes: centered on the element and above it, or below it where there is no room.
+/// Tooltips, menus and popovers open below, so above is where the card is out of their way.
 public struct CardPlacement: Equatable, Sendable {
     public let origin: CGPoint
     public let isBelowAnchor: Bool
@@ -42,15 +42,9 @@ public struct CardPlacement: Equatable, Sendable {
         case .element(let element, let pointer, let isHovered):
             // The middle of a wide element, such as an address bar, can be far from where the user is looking.
             centerX = element.width > size.width ? pointer.x : element.midX
-            let below = element.minY - (isHovered ? Self.tooltipGap : Self.gap) - size.height
-            isBelowAnchor = below >= frame.minY + Self.edgeMargin
-            if isBelowAnchor {
-                y = below
-            } else if pointer.y < frame.minY {
-                y = frame.minY + Self.dockGap
-            } else {
-                y = element.maxY + Self.gap
-            }
+            let above = pointer.y < frame.minY ? frame.minY + Self.dockGap : element.maxY + Self.gap
+            isBelowAnchor = above + size.height > frame.maxY - Self.edgeMargin
+            y = isBelowAnchor ? element.minY - (isHovered ? Self.tooltipGap : Self.gap) - size.height : above
             y = min(max(y, frame.minY + Self.edgeMargin), frame.maxY - size.height - Self.edgeMargin)
         case .menuBar(let iconX):
             centerX = iconX ?? frame.maxX

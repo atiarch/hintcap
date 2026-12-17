@@ -124,6 +124,13 @@ struct HintPolicyTests {
         #expect(shown == [true, true, false, true])
     }
 
+    @Test func leavesTheFullScreenButtonsPanelAlone() {
+        var policy = HintPolicy()
+        let fullScreen = Tip(id: "fullScreen", keys: [])
+        let shown = [HintPolicy.Trigger.hover, .click].map { policy.shouldShow(fullScreen, for: $0, learned: [], now: start) }
+        #expect(shown == [false, true])
+    }
+
     @Test func skipsLearnedTips() {
         var policy = HintPolicy()
         let shown = policy.shouldShow(close, for: .click, learned: ["close"], timesShown: 0, now: start)
@@ -148,7 +155,7 @@ struct CardPlacementTests {
     @Test func centersOnTheElementWhereverThePointerIs() {
         let button = CGRect(x: 900, y: 1000, width: 40, height: 30)
         let placements = [901, 920, 939].map { place(button, pointer: CGPoint(x: $0, y: 1015)) }
-        #expect(placements.allSatisfy { $0.origin == CGPoint(x: 770, y: 946) && $0.isBelowAnchor })
+        #expect(placements.allSatisfy { $0.origin == CGPoint(x: 770, y: 1038) && !$0.isBelowAnchor })
     }
 
     @Test func followsThePointerOnWideElements() {
@@ -156,16 +163,11 @@ struct CardPlacementTests {
         #expect(place(bar, pointer: CGPoint(x: 500, y: 1215)).origin.x == 350)
     }
 
-    @Test func leavesRoomForATooltip() {
-        let button = CGRect(x: 900, y: 1000, width: 40, height: 30)
-        #expect(place(button, pointer: CGPoint(x: 920, y: 1015), isHovered: true).origin.y == 924)
-    }
-
-    @Test func goesAboveWhereThereIsNoRoomBelow() {
-        let button = CGRect(x: 900, y: 110, width: 40, height: 30)
-        let placement = place(button, pointer: CGPoint(x: 920, y: 120))
-        #expect(placement.origin.y == 148)
-        #expect(!placement.isBelowAnchor)
+    @Test func goesBelowWhereThereIsNoRoomAbove() {
+        let button = CGRect(x: 900, y: 1225, width: 40, height: 30), pointer = CGPoint(x: 920, y: 1240)
+        #expect(place(button, pointer: pointer).origin.y == 1171)
+        #expect(place(button, pointer: pointer).isBelowAnchor)
+        #expect(place(button, pointer: pointer, isHovered: true).origin.y == 1149, "leaves room for a tooltip")
     }
 
     @Test func clearsTheDocksLabels() {

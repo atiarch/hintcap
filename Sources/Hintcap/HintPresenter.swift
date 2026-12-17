@@ -36,11 +36,12 @@ final class HintPresenter {
         guard let frame = screen(for: anchor)?.visibleFrame else { return }
         log.info("show \(hint.tip.id, privacy: .public) (\(hint.reason.rawValue, privacy: .public))")
 
-        let size = NSHostingView(rootView: HintCard(hint: hint, scale: preferences.cardSize.scale)).fittingSize
+        let size = NSHostingView(rootView: HintCard(hint: hint, pressedKeys: 0, scale: preferences.cardSize.scale)).fittingSize
         let placement = CardPlacement(anchor: anchor, size: size, visibleFrame: frame)
 
         presentation?.cancel()
         state.isShown = false
+        state.pressedKeys = 0
         state.hint = hint
         state.scale = preferences.cardSize.scale
         state.isBelowAnchor = placement.isBelowAnchor
@@ -49,7 +50,7 @@ final class HintPresenter {
 
         // A burst of cards makes one sound, not many.
         if !silently, Date.now.timeIntervalSince(soundPlayedAt) > Self.soundGap { playSound() }
-        presentation = Task { await present() }
+        presentation = Task { await present(keyCount: hint.tip.keys.count) }
     }
 
     func hide() {
@@ -70,10 +71,16 @@ final class HintPresenter {
         sound.play()
     }
 
-    private func present() async {
+    private func present(keyCount: Int) async {
         do {
             try await Task.sleep(for: .milliseconds(1))   // lets SwiftUI settle the hidden state first
             withAnimation(.smooth(duration: 0.3)) { state.isShown = true }
+            // The keys light up in the order to press them, once they can be read.
+            try await Task.sleep(for: .milliseconds(240))
+            for pressed in 0..<keyCount {
+                withAnimation(.smooth(duration: 0.2)) { state.pressedKeys = pressed + 1 }
+                try await Task.sleep(for: .milliseconds(130))
+            }
             try await Task.sleep(for: .seconds(preferences.cardDuration))
             try await dismiss()
         } catch {

@@ -4,6 +4,8 @@ import SwiftUI
 @Observable final class CardState {
     var hint: Hint?
     var isShown = false
+    /// How many keys are lit, counted from the first one to press.
+    var pressedKeys = 0
     var isBelowAnchor = true
     var scale: CGFloat = 1
 }
@@ -15,7 +17,7 @@ struct CardStage: View {
     var body: some View {
         GlassEffectContainer {
             if state.isShown, let hint = state.hint {
-                HintCard(hint: hint, scale: state.scale)
+                HintCard(hint: hint, pressedKeys: state.pressedKeys, scale: state.scale)
                     // Comes from the side of what it is about.
                     .transition(reduceMotion ? .opacity : .offset(y: state.isBelowAnchor ? -8 : 8).combined(with: .opacity))
             }
@@ -26,14 +28,15 @@ struct CardStage: View {
 
 struct HintCard: View {
     let hint: Hint
+    let pressedKeys: Int
     var scale: CGFloat = 1
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         HStack(spacing: 12 * scale) {
             HStack(spacing: 4 * scale) {
-                ForEach(Array(hint.tip.keys.enumerated()), id: \.offset) { _, key in
-                    KeyCap(key: key, scale: scale)
+                ForEach(Array(hint.tip.keys.enumerated()), id: \.offset) { index, key in
+                    KeyCap(key: key, isPressed: index < pressedKeys, scale: scale)
                 }
             }
             HStack(spacing: 6 * scale) {
@@ -56,6 +59,7 @@ struct HintCard: View {
 
 struct KeyCap: View {
     let key: Key
+    let isPressed: Bool
     let scale: CGFloat
 
     var body: some View {
@@ -72,9 +76,9 @@ struct KeyCap: View {
                 Text(label).font(.system(size: (key.isGesture ? 13 : 15) * scale, weight: .semibold))
             }
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(isPressed ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
         .padding(.horizontal, 7 * scale)
         .frame(minWidth: 34 * scale, minHeight: 34 * scale)
-        .background(Color.accentColor, in: .rect(cornerRadius: 9 * scale))
+        .background(isPressed ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.primary.opacity(0.12)), in: .rect(cornerRadius: 9 * scale))
     }
 }
