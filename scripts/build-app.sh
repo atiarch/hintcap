@@ -24,6 +24,8 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$binary" "$app/Contents/MacOS/"
 cp Resources/Info.plist "$app/Contents/"
 cp -R Resources/*.lproj "$app/Contents/Resources/"
+xcrun actool Resources/AppIcon.icon --compile "$app/Contents/Resources" --app-icon AppIcon --platform macosx \
+    --minimum-deployment-target 27.0 --output-partial-info-plist build/icon.plist --output-format human-readable-text --errors --warnings
 if [[ -n ${VERSION:-} ]]; then
     plutil -replace CFBundleShortVersionString -string "$VERSION" "$app/Contents/Info.plist"
     plutil -replace CFBundleVersion -string "$VERSION" "$app/Contents/Info.plist"
