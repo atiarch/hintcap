@@ -124,13 +124,6 @@ struct HintPolicyTests {
         #expect(shown == [true, true, false, true])
     }
 
-    @Test func leavesTheFullScreenButtonsPanelAlone() {
-        var policy = HintPolicy()
-        let fullScreen = Tip(id: "fullScreen", keys: [])
-        let shown = [HintPolicy.Trigger.hover, .click].map { policy.shouldShow(fullScreen, for: $0, learned: [], now: start) }
-        #expect(shown == [false, true])
-    }
-
     @Test func skipsLearnedTips() {
         var policy = HintPolicy()
         let shown = policy.shouldShow(close, for: .click, learned: ["close"], timesShown: 0, now: start)
@@ -148,8 +141,8 @@ struct CardPlacementTests {
     private let frame = CGRect(x: 0, y: 95, width: 2304, height: 1171)
     private let size = CGSize(width: 300, height: 46)
 
-    private func place(_ element: CGRect, pointer: CGPoint, isHovered: Bool = false) -> CardPlacement {
-        CardPlacement(anchor: .element(element, pointer: pointer, isHovered: isHovered), size: size, visibleFrame: frame)
+    private func place(_ element: CGRect, pointer: CGPoint, opening: CardAnchor.Opening = .nothing) -> CardPlacement {
+        CardPlacement(anchor: .element(element, pointer: pointer, opening: opening), size: size, visibleFrame: frame)
     }
 
     @Test func centersOnTheElementWhereverThePointerIs() {
@@ -167,13 +160,20 @@ struct CardPlacementTests {
         let button = CGRect(x: 900, y: 1225, width: 40, height: 30), pointer = CGPoint(x: 920, y: 1240)
         #expect(place(button, pointer: pointer).origin.y == 1171)
         #expect(place(button, pointer: pointer).isBelowAnchor)
-        #expect(place(button, pointer: pointer, isHovered: true).origin.y == 1149, "leaves room for a tooltip")
+        #expect(place(button, pointer: pointer, opening: .tooltip).origin.y == 1149)
+        #expect(place(button, pointer: pointer, opening: .windowPanel).origin.y == 953)
+    }
+
+    @Test func staysClearOfTheWindowPanel() {
+        func place(_ panel: CGRect) -> CardPlacement { CardPlacement(anchor: .windowPanel(panel), size: size, visibleFrame: frame) }
+        #expect(place(CGRect(x: 600, y: 800, width: 240, height: 192)).origin == CGPoint(x: 570, y: 746))
+        #expect(place(CGRect(x: 600, y: 110, width: 240, height: 192)).origin == CGPoint(x: 570, y: 310))
     }
 
     @Test func clearsTheDocksLabels() {
         let icon = CGRect(x: 500, y: 14, width: 72, height: 72)
-        for isHovered in [false, true] {
-            let placement = place(icon, pointer: CGPoint(x: 510, y: 60), isHovered: isHovered)
+        for opening in [CardAnchor.Opening.nothing, .tooltip] {
+            let placement = place(icon, pointer: CGPoint(x: 510, y: 60), opening: opening)
             #expect(placement.origin == CGPoint(x: 386, y: 139))
         }
     }

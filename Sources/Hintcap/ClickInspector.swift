@@ -7,6 +7,8 @@ final class ClickInspector {
         let hint: Hint
         /// Where the element is, in AppKit coordinates.
         let frame: CGRect
+        /// The panel of the full-screen button, if the element is one of its options.
+        let windowPanel: CGRect?
     }
 
     private let queue = DispatchQueue(label: "ClickInspector", qos: .userInteractive)
@@ -25,9 +27,11 @@ final class ClickInspector {
         queue.async { [lookup] in
             guard let (hint, element) = lookup.hint(
                 at: position, classifier: classifier, frontmostApp: frontmostApp, learned: learned, includesMenus: includesMenus) else { return }
-            var frame = element.frame
-            frame.origin.y = screenHeight - frame.maxY
-            let match = Match(hint: hint, frame: frame)
+            func flipped(_ frame: CGRect) -> CGRect {
+                CGRect(x: frame.minX, y: screenHeight - frame.maxY, width: frame.width, height: frame.height)
+            }
+            let panel = ClickLookup.isWindowOption(ClickedElement(element)) ? ClickLookup.outermostMenu(of: element)?.frame : nil
+            let match = Match(hint: hint, frame: flipped(element.frame), windowPanel: panel.map(flipped))
             DispatchQueue.main.async { completion(match) }
         }
     }
@@ -53,6 +57,9 @@ private nonisolated final class ClickLookup: @unchecked Sendable {
             guard let current = element else { return nil }
             let description = ClickedElement(current)
             log.debug("element \(description.role, privacy: .public) \(description.subrole, privacy: .public) \(description.identifier, privacy: .private)")
+            if Self.isWindowOption(description) {
+                return windowHint(current, title: description.title, classifier: classifier, learned: learned).map { ($0, current) }
+            }
             if !includesMenus, [kAXMenuItemRole, kAXMenuBarItemRole].contains(description.role) { return nil }
             if let hint = classifier.hint(for: description, frontmostApp: frontmostApp, learned: learned) { return (hint, current) }
             if Self.buttonRoles.contains(description.role) {
@@ -61,6 +68,28 @@ private nonisolated final class ClickLookup: @unchecked Sendable {
             element = current.element(kAXParentAttribute)
         }
         return nil
+    }
+
+    /// The options in the panel of a window's full-screen button are menu items, but without shortcuts.
+    static func isWindowOption(_ element: ClickedElement) -> Bool {
+        element.role == kAXMenuItemRole && element.identifier == "handleMenuItemInvocation:"
+    }
+
+    /// Each row of the panel is a menu of its own, inside the panel's menu.
+    static func outermostMenu(of item: AXUIElement) -> AXUIElement? {
+        var menu: AXUIElement?
+        var ancestor = item.element(kAXParentAttribute)
+        while let current = ancestor, let role: String = current.value(kAXRoleAttribute), [kAXMenuRole, kAXMenuItemRole].contains(role) {
+            if role == kAXMenuRole { menu = current }
+            ancestor = current.element(kAXParentAttribute)
+        }
+        return menu
+    }
+
+    private func windowHint(_ option: AXUIElement, title: String, classifier: ClickClassifier, learned: Set<String>) -> Hint? {
+        var pid: pid_t = 0
+        guard AXUIElementGetPid(option, &pid) == .success, let command = commands(of: pid).windowCommand(named: title) else { return nil }
+        return classifier.hint(forCommand: command, learned: learned)
     }
 
     /// A button often has the same name as a menu command, and the menu knows the shortcut.

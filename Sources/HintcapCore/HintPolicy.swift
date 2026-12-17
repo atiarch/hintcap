@@ -17,8 +17,6 @@ public struct HintPolicy {
         }
     }
 
-    /// macOS opens its own panel when the pointer rests on the full-screen button.
-    private static let notOnHover: Set = ["fullScreen"]
     public static let menuPrefix = "menu:"
     static let minimumGap: TimeInterval = 3
 
@@ -31,7 +29,7 @@ public struct HintPolicy {
     public mutating func shouldShow(
         _ tip: Tip, for trigger: Trigger, learned: Set<String>, timesShown: Int = 0, frequency: HintFrequency = .normal, now: Date = .now
     ) -> Bool {
-        guard !learned.contains(tip.id), trigger != .hover || !Self.notOnHover.contains(tip.id),
+        guard !learned.contains(tip.id),
               now.timeIntervalSince(lastAny) >= Self.minimumGap,
               now.timeIntervalSince(lastShown[tip.id] ?? .distantPast) >= trigger.repeatGap * frequency.gapFactor,
               !Self.isCounted(tip) || timesShown < frequency.maxMenuHints

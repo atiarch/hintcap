@@ -152,7 +152,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let tip = match.hint.tip
             guard let self else { return }
             preferences.habits.recordClick(tip.id, in: HintPolicy.isCounted(tip) ? app?.bundleIdentifier : nil)
-            if preferences.clickHintsEnabled { offer(match.hint, at: match.frame.isEmpty ? .pointer(point) : .element(match.frame, pointer: point)) }
+            if preferences.clickHintsEnabled { offer(match.hint, at: anchor(for: match, pointer: point)) }
         }
     }
 
@@ -160,6 +160,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         inspector.inspect(
             point, classifier: ClickClassifier(catalog: library.catalog, unavailable: TrackpadSettings.current.unavailableTips),
             frontmostApp: app?.bundleURL, learned: preferences.known, includesMenus: includesMenus, completion: completion)
+    }
+
+    private func anchor(for match: ClickInspector.Match, pointer: NSPoint, isHovered: Bool = false) -> CardAnchor {
+        if let panel = match.windowPanel, !panel.isEmpty { return .windowPanel(panel) }
+        if match.frame.isEmpty { return .pointer(pointer) }
+        let opening: CardAnchor.Opening = !isHovered ? .nothing : match.hint.tip.id == "fullScreen" ? .windowPanel : .tooltip
+        return .element(match.frame, pointer: pointer, opening: opening)
     }
 
     private func handleArrangement(_ id: String, at point: NSPoint) {
@@ -190,7 +197,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         inspect(point, in: app, includesMenus: false) { [weak self] match in
             // The answer may come when the pointer has already moved on.
             guard let self, match.frame.contains(NSEvent.mouseLocation),
-                  offer(match.hint, at: .element(match.frame, pointer: point, isHovered: true), for: .hover) else { return }
+                  offer(match.hint, at: anchor(for: match, pointer: point, isHovered: true), for: .hover) else { return }
             hoveredFrame = match.frame
         }
     }
@@ -228,8 +235,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let frequent = preferences.habits.frequentCommands(in: id)
         guard !frequent.isEmpty else { return [] }
         // The menus know the command's name, and whether it still has this shortcut.
-        let tips = await MenuReader.read(app.processIdentifier).groups.flatMap(\.tips)
-        return frequent.compactMap { id in tips.first { $0.id == id } }.filter {
+        let commands = await MenuReader.read(app.processIdentifier)
+        let tips = commands.groups.flatMap(\.tips)
+        return frequent.compactMap { id in tips.first { $0.id == id } }.map(commands.standalone).filter {
             library.catalog.learnedIDs(for: $0).isDisjoint(with: preferences.known) && preferences.timesShown($0) < preferences.frequency.maxMenuHints
         }
     }

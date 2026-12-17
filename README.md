@@ -15,6 +15,7 @@ Cheat sheets only help if you remember to open them. Hintcap turns up at the mom
 | Open Mission Control, or switch apps in the Dock | ⌘ ⇥ |
 | Click an app in the Dock that isn't running | ⌘ space |
 | Click a window's close, minimize or full-screen button | ⌘ W, ⌘ H or fn F |
+| Arrange a window from the full-screen button's panel | fn ⌃ ←, fn ⌃ F and so on |
 | Click a tab or a search field | ⌘ 1…9 or ⌘ F |
 | Use Safari's address bar or toolbar | The shortcut or trackpad gesture |
 | Drag a window to half of the screen, or make it fill the screen | fn ⌃ ← or fn ⌃ F |

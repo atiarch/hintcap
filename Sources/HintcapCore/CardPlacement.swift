@@ -3,13 +3,28 @@ import CoreGraphics
 /// What the card belongs to on screen. AppKit coordinates (origin at bottom left).
 public enum CardAnchor: Equatable, Sendable {
     /// A button, menu item or Dock icon, so the hint is where the user is looking.
-    /// - Parameter isHovered: Leaves room for the tooltip that the app may show itself.
-    case element(CGRect, pointer: CGPoint, isHovered: Bool = false)
+    case element(CGRect, pointer: CGPoint, opening: Opening = .nothing)
+    /// The panel that macOS opens at a window's full-screen button. Its options count as one element,
+    /// so that the card stays in place while the pointer moves between them.
+    case windowPanel(CGRect)
     /// Hanging from the menu bar below Hintcap's icon, like the system's own volume display.
     /// For hints that come unasked, because it stays clear of what the user is typing.
     case menuBar(iconX: CGFloat?)
     /// Bottom center. For Mission Control, whose top edge holds the desktops.
     case bottom
+
+    /// What may open below an element while the pointer rests on it.
+    public enum Opening: Sendable {
+        case nothing, tooltip, windowPanel
+
+        var height: CGFloat {
+            switch self {
+            case .nothing: 0
+            case .tooltip: 22
+            case .windowPanel: 218
+            }
+        }
+    }
 
     /// For when only the pointer's position is known.
     public static func pointer(_ point: CGPoint) -> CardAnchor {
@@ -18,7 +33,11 @@ public enum CardAnchor: Equatable, Sendable {
 
     /// The spot that decides which screen the card is on, if there is one.
     public var point: CGPoint? {
-        if case .element(_, let pointer, _) = self { pointer } else { nil }
+        switch self {
+        case .element(_, let pointer, _): pointer
+        case .windowPanel(let panel): CGPoint(x: panel.midX, y: panel.midY)
+        case .menuBar, .bottom: nil
+        }
     }
 }
 
@@ -30,7 +49,6 @@ public struct CardPlacement: Equatable, Sendable {
 
     private static let edgeMargin: CGFloat = 12
     private static let gap: CGFloat = 8
-    private static let tooltipGap: CGFloat = 30
     private static let restingGap: CGFloat = 24
     /// Clears the name label the Dock shows above an icon.
     private static let dockGap: CGFloat = 44
@@ -39,13 +57,17 @@ public struct CardPlacement: Equatable, Sendable {
         let centerX: CGFloat
         var y: CGFloat
         switch anchor {
-        case .element(let element, let pointer, let isHovered):
+        case .element(let element, let pointer, let opening):
             // The middle of a wide element, such as an address bar, can be far from where the user is looking.
             centerX = element.width > size.width ? pointer.x : element.midX
             let above = pointer.y < frame.minY ? frame.minY + Self.dockGap : element.maxY + Self.gap
             isBelowAnchor = above + size.height > frame.maxY - Self.edgeMargin
-            y = isBelowAnchor ? element.minY - (isHovered ? Self.tooltipGap : Self.gap) - size.height : above
+            y = isBelowAnchor ? element.minY - opening.height - Self.gap - size.height : above
             y = min(max(y, frame.minY + Self.edgeMargin), frame.maxY - size.height - Self.edgeMargin)
+        case .windowPanel(let panel):
+            centerX = panel.midX
+            isBelowAnchor = panel.minY - Self.gap - size.height >= frame.minY + Self.edgeMargin
+            y = isBelowAnchor ? panel.minY - Self.gap - size.height : panel.maxY + Self.gap
         case .menuBar(let iconX):
             centerX = iconX ?? frame.maxX
             y = frame.maxY - size.height - Self.gap

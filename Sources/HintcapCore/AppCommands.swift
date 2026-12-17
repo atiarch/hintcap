@@ -61,6 +61,22 @@ public struct AppCommands: Equatable, Sendable {
         names.lazy.map { Self.normalized(.literal($0)) }.filter { !$0.isEmpty }.compactMap { byName[$0] ?? nil }.first
     }
 
+    /// Identifiers of the commands in the Window menu that move and resize windows.
+    private static let windowPrefix = "_zoom"
+
+    /// The shortcut for an option in the panel of a window's full-screen button. The panel doesn't show it,
+    /// but the Window menu has the same commands under the same names.
+    public func windowCommand(named name: String) -> Tip? {
+        byIdentifier.first { $0.key.hasPrefix(Self.windowPrefix) && Self.normalized($0.value.text) == Self.normalized(name) }.map { standalone($0.value) }
+    }
+
+    /// "Left" says enough in its menu, but not by itself.
+    public func standalone(_ tip: Tip) -> Tip {
+        guard case .literal(let title) = tip.text, byIdentifier.contains(where: { $0.key.hasPrefix(Self.windowPrefix) && $0.value.id == tip.id }),
+              let menu = groups.first(where: { $0.tips.contains { $0.id == tip.id } })?.menu else { return tip }
+        return Tip(id: tip.id, keys: tip.keys, text: .literal("\(menu) › \(title)"), icons: tip.icons)
+    }
+
     /// "New Tab…" in a menu and "New tab" on a button are the same command.
     private static func normalized(_ text: TipText) -> String {
         if case .literal(let name) = text { normalized(name) } else { "" }

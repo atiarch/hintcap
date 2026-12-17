@@ -32,3 +32,27 @@ struct AppCommandsTests {
         #expect(classifier.hint(forCommand: close, learned: ["menu:command+W"]) == nil)
     }
 }
+
+struct WindowCommandTests {
+    private let commands = AppCommands(
+        appleMenu: [],
+        menus: [
+            ("Biçim", [MenuItem(title: "Sol", identifier: "alignLeft:", character: "L")]),
+            ("Pencere", [
+                MenuItem(title: "Sol", identifier: "_zoomLeft:", virtualKey: 123, modifiers: 28),
+                MenuItem(title: "Çeyrekler", identifier: "_zoomQuarters:"),
+            ]),
+        ],
+        nibs: [], titles: CommandTitles(), isComplete: true)
+
+    @Test func panelOptionsAreFoundInTheWindowMenu() {
+        let left = commands.windowCommand(named: "Sol")
+        #expect(left?.keys == [.fn, .control, .left])
+        #expect(left?.text == .literal("Pencere › Sol"))
+        #expect(commands.windowCommand(named: "Çeyrekler") == nil, "has no shortcut")
+    }
+
+    @Test func otherCommandsKeepTheirNames() {
+        for tip in commands.groups[0].tips { #expect(commands.standalone(tip) == tip) }
+    }
+}
