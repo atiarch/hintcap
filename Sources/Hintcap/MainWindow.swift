@@ -2,18 +2,18 @@ import AppKit
 import HintcapCore
 import SwiftUI
 
-/// The app's one window, laid out like any Mac app's settings.
+/// The app's main window, laid out like any Mac app's settings.
 final class MainWindow {
     private let makeTabs: () -> [NSTabViewItem]
     private let selection = ShortcutsSelection()
     private var window: NSWindow?
 
-    init(library: TipLibrary, preferences: Preferences, updater: Updater, showExample: @escaping () -> Void) {
+    init(library: TipLibrary, preferences: Preferences, updater: Updater, showExample: @escaping () -> Void, showWhatsNew: @escaping () -> Void) {
         makeTabs = { [selection] in
             [
                 Self.tab("window.shortcuts", symbol: "keyboard", ShortcutsView(library: library, preferences: preferences, selection: selection)),
                 Self.tab("window.hints", symbol: "lightbulb", HintsView(preferences: preferences, showExample: showExample)),
-                Self.tab("window.general", symbol: "gearshape", GeneralView(preferences: preferences, updater: updater)),
+                Self.tab("window.general", symbol: "gearshape", GeneralView(preferences: preferences, updater: updater, showWhatsNew: showWhatsNew)),
             ]
         }
     }

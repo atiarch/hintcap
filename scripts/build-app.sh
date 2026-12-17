@@ -24,6 +24,7 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$binary" "$app/Contents/MacOS/"
 cp Resources/Info.plist "$app/Contents/"
 cp -R Resources/*.lproj "$app/Contents/Resources/"
+cp CHANGELOG.md "$app/Contents/Resources/en.lproj/Changelog.md"
 xcrun actool Resources/AppIcon.icon --compile "$app/Contents/Resources" --app-icon AppIcon --platform macosx \
     --minimum-deployment-target 27.0 --output-partial-info-plist build/icon.plist --output-format human-readable-text --errors --warnings
 if [[ -n ${VERSION:-} ]]; then

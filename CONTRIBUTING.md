@@ -35,7 +35,11 @@ Copy `Resources/en.lproj` to `Resources/<language>.lproj` and translate the valu
 
 ## Releases
 
-Maintainers push a tag such as `v0.2.0`. The release workflow then tests, builds, signs and publishes that version. It needs two repository secrets:
+1. Set the version in `Resources/Info.plist`.
+2. Describe what changed for users at the top of `CHANGELOG.md` and its translations. The app shows this under "What's New", and it becomes the text of the GitHub release.
+3. Push a tag such as `v0.2.0`.
+
+The release workflow then tests, builds, signs and publishes that version. It needs two repository secrets:
 
 - `SIGNING_CERTIFICATE`: the "Hintcap" certificate and key as a base64-encoded `.p12` file
 - `SIGNING_CERTIFICATE_PASSWORD`: its password

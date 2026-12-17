@@ -53,12 +53,14 @@
 "menu.window" = "Kısayollar ve Ayarlar…";
 "menu.installUpdate" = "Hintcap %@ Sürümünü Kur ve Yeniden Aç";
 "menu.installingUpdate" = "Güncelleme Kuruluyor…";
+"menu.whatsNew" = "%@ Sürümündeki Yenilikler…";
 "menu.quit" = "Hintcap’ten Çık";
 
 /* Window */
 "window.shortcuts" = "Kısayollar";
 "window.hints" = "İpuçları";
 "window.general" = "Genel";
+"window.whatsNew" = "Yenilikler";
 
 /* Shortcuts tab */
 "shortcuts.search" = "Kısayol ara";
@@ -118,12 +120,14 @@
 "general.automaticUpdates.detail" = "Günde bir kez GitHub’a bakar, yeni sürümü sen Mac’in başında değilken kurar.";
 "general.checkNow" = "Şimdi Denetle";
 "general.version" = "Sürüm";
+"general.whatsNew" = "Yenilikler…";
 "general.install" = "%@ Sürümünü Kur";
 
 /* Updates */
 "update.failed" = "Güncelleme kurulamadı";
 "update.untrusted" = "İndirilen dosya gerçek bir Hintcap sürümü değil, bu yüzden kullanılmadı.";
 "update.tryAgain" = "Hiçbir şey değişmedi. Daha sonra yeniden dene ya da yeni sürümü GitHub’dan indir.";
+"update.version" = "Sürüm %@";
 
 /* Tips */
 "tip.appWindows" = "Uygulamanın tüm pencerelerini göster";

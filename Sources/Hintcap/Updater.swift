@@ -6,6 +6,9 @@ import Observation
 @Observable final class Updater {
     enum State: Equatable { case idle, checking, available(Release), installing }
     private(set) var state = State.idle
+    /// The version that is running.
+    let current = UpdateInstaller.version(of: Bundle.main.bundleURL)
+    var available: Release? { if case .available(let release) = state { release } else { nil } }
 
     private let preferences: Preferences
     @ObservationIgnored private let activity = NSBackgroundActivityScheduler(identifier: "io.github.atiarch.hintcap.update-check")
@@ -45,8 +48,7 @@ import Observation
         state = .checking
         var request = URLRequest(url: latestRelease, cachePolicy: .reloadIgnoringLocalCacheData)
         request.setValue("Hintcap", forHTTPHeaderField: "User-Agent")
-        guard let (data, _) = try? await URLSession.shared.data(for: request), let release = Release(json: data),
-              let current = UpdateInstaller.version(of: Bundle.main.bundleURL)
+        guard let (data, _) = try? await URLSession.shared.data(for: request), let release = Release(json: data), let current
         else {
             state = .idle
             return log.info("no release information")

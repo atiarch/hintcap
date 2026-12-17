@@ -22,6 +22,7 @@ import Observation
         static let automaticUpdates = "automaticUpdates"
         static let updateIdle = "updateIdleTime"
         static let welcomed = "hasWelcomed"
+        static let seenVersion = "seenVersion"
         static let shownPrefix = "shown."
     }
 
@@ -97,6 +98,12 @@ import Observation
 
     /// How long the user must be away before an update is installed.
     var updateIdleTime: TimeInterval { defaults.double(forKey: Name.updateIdle) }
+
+    /// The version whose changes the user knows about.
+    var seenVersion: String? {
+        get { defaults.string(forKey: Name.seenVersion) }
+        set { defaults.set(newValue, forKey: Name.seenVersion) }
+    }
 
     var hasWelcomed: Bool {
         get { defaults.bool(forKey: Name.welcomed) }
