@@ -79,7 +79,7 @@ extension Tip {
     var title: String {
         switch text {
         case .localized(let key): localized(key)
-        case .literal(let value): value
+        case .literal(let value): Tip.shortened(value)
         }
     }
 }

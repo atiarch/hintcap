@@ -30,13 +30,17 @@ public struct MenuItem: Equatable, Sendable {
 extension Tip {
     private static let maxTitleLength = 44
 
+    /// A title from a menu, at a length that fits on a card.
+    public static func shortened(_ title: String) -> String {
+        title.count > maxTitleLength ? title.prefix(maxTitleLength - 1) + "…" : title
+    }
+
     /// A menu command, identified by its shortcut. Nil if it has none, or one that can't be shown.
     public init?(_ item: MenuItem, icons: [CommandIcon]? = nil) {
         guard !item.title.isEmpty, let keys = MenuShortcut.decode(
             character: item.character, glyph: item.glyph, virtualKey: item.virtualKey, modifiers: item.modifiers) else { return nil }
-        let title = item.title.count > Self.maxTitleLength ? item.title.prefix(Self.maxTitleLength - 1) + "…" : item.title
         self.init(
-            id: HintPolicy.menuPrefix + keys.map(\.token).joined(separator: "+"), keys: keys, text: .literal(title),
+            id: HintPolicy.menuPrefix + keys.map(\.token).joined(separator: "+"), keys: keys, text: .literal(item.title),
             icons: icons ?? item.icons())
     }
 }

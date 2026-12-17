@@ -145,12 +145,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Picking a window in Mission Control is not a click on that window's controls.
         guard !missionControl.isOpen else { return }
         if preferences.windowHintsEnabled { windowDrag.mouseDown(at: point) }
-        let app = frontmost.appBeforeClick
-        guard !isMuted(app) else { return }
-        guard ClickAccess.isGranted else { return dockSwitch.registerClick(at: point) }
-        inspect(point, in: app) { [weak self] match in
-            let tip = match.hint.tip
+        let front = frontmost.appBeforeClick
+        guard ClickAccess.isGranted else {
+            if !isMuted(front) { dockSwitch.registerClick(at: point) }
+            return
+        }
+        inspect(point, in: front) { [weak self] match in
             guard let self else { return }
+            let tip = match.hint.tip
+            let app = target(of: match, front: front)
+            guard !isMuted(app) else { return }
             preferences.habits.recordClick(tip.id, in: HintPolicy.isCounted(tip) ? app?.bundleIdentifier : nil)
             if preferences.clickHintsEnabled { offer(match.hint, at: anchor(for: match, pointer: point)) }
         }
@@ -160,6 +164,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         inspector.inspect(
             point, classifier: ClickClassifier(catalog: library.catalog, unavailable: TrackpadSettings.current.unavailableTips),
             frontmostApp: app?.bundleURL, learned: preferences.known, includesMenus: includesMenus, completion: completion)
+    }
+
+    /// The app that a click on the element is for. The Dock and system panels act for the app in front.
+    private func target(of match: ClickInspector.Match, front: NSRunningApplication?) -> NSRunningApplication? {
+        guard let owner = NSRunningApplication(processIdentifier: match.owner), owner.activationPolicy == .regular else { return front }
+        return owner
     }
 
     private func anchor(for match: ClickInspector.Match, pointer: NSPoint, isHovered: Bool = false) -> CardAnchor {
@@ -196,7 +206,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard !missionControl.isOpen, !isMuted(app), ClickAccess.isGranted else { return }
         inspect(point, in: app, includesMenus: false) { [weak self] match in
             // The answer may come when the pointer has already moved on.
-            guard let self, match.frame.contains(NSEvent.mouseLocation),
+            guard let self, match.frame.contains(NSEvent.mouseLocation), !isMuted(target(of: match, front: app)),
                   offer(match.hint, at: anchor(for: match, pointer: point, isHovered: true), for: .hover) else { return }
             hoveredFrame = match.frame
         }

@@ -22,6 +22,12 @@ struct AppCommandsTests {
         #expect(commands.groups[0].tips.count == 3)
     }
 
+    @Test func buttonsFindCommandsWithLongNames() throws {
+        let name = String(repeating: "Long name ", count: 8) + "end"
+        let command = try #require(Tip(MenuItem(title: name, character: "L")))
+        #expect(AppCommands(menus: [("File", [command])]).command(named: [name]) == command)
+    }
+
     @Test func knowingTheKeysCoversEveryAppThatUsesThem() {
         let catalog = TipCatalog()
         let close = tip("Close Window", "W")

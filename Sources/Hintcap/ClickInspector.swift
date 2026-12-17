@@ -7,6 +7,8 @@ final class ClickInspector {
         let hint: Hint
         /// Where the element is, in AppKit coordinates.
         let frame: CGRect
+        /// The process the element belongs to.
+        let owner: pid_t
         /// The panel of the full-screen button, if the element is one of its options.
         let windowPanel: CGRect?
     }
@@ -31,7 +33,9 @@ final class ClickInspector {
                 CGRect(x: frame.minX, y: screenHeight - frame.maxY, width: frame.width, height: frame.height)
             }
             let panel = ClickLookup.isWindowOption(ClickedElement(element)) ? ClickLookup.outermostMenu(of: element)?.frame : nil
-            let match = Match(hint: hint, frame: flipped(element.frame), windowPanel: panel.map(flipped))
+            var owner: pid_t = 0
+            AXUIElementGetPid(element, &owner)
+            let match = Match(hint: hint, frame: flipped(element.frame), owner: owner, windowPanel: panel.map(flipped))
             DispatchQueue.main.async { completion(match) }
         }
     }

@@ -63,10 +63,10 @@ struct ClickClassifierTests {
         #expect(hint(learned: ["close"], close) == nil)
     }
 
-    @Test func longMenuTitlesAreShortened() {
-        let result = hint { $0.role = "AXMenuItem"; $0.title = String(repeating: "x", count: 80); $0.menuCharacter = "S" }
-        guard case .literal(let title) = result?.tip.text else { Issue.record("expected a literal title"); return }
+    @Test func longTitlesAreShortened() {
+        let title = Tip.shortened(String(repeating: "x", count: 80))
         #expect(title.count == 44 && title.hasSuffix("…"))
+        #expect(Tip.shortened("Close") == "Close")
     }
 
     @Test func dockItemDependsOnTheAppsState() {

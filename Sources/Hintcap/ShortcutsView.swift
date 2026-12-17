@@ -148,7 +148,7 @@ struct ShortcutsView: View {
         Binding {
             isLearned(tip)
         } set: { isOn in
-            preferences.setLearned(isOn ? [tip.id] : catalog.learnedIDs(for: tip), isOn)
+            preferences.setLearned(catalog.learnedIDs(for: tip), isOn)
         }
     }
 }
