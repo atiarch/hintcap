@@ -34,23 +34,32 @@ final class HintPresenter {
 
     func show(_ hint: Hint, at anchor: CardAnchor, silently: Bool = false) {
         guard let frame = screen(for: anchor)?.visibleFrame else { return }
-        log.info("show \(hint.tip.id, privacy: .public) (\(hint.reason.rawValue, privacy: .public))")
+        presentation?.cancel()
+        presentation = Task {
+            let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+            let isDark = NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+            let gesture = reduceMotion ? nil : await GesturePlayer.load(for: hint.tip, isDark: isDark)
+            guard !Task.isCancelled else { return }
+            place(hint, gesture: gesture, at: anchor, in: frame)
+            // A burst of cards makes one sound, not many.
+            if !silently, Date.now.timeIntervalSince(soundPlayedAt) > Self.soundGap { playSound() }
+            await present(keyCount: hint.tip.keys.count)
+        }
+    }
 
-        let size = NSHostingView(rootView: HintCard(hint: hint, pressedKeys: 0, scale: preferences.cardSize.scale)).fittingSize
+    private func place(_ hint: Hint, gesture: GesturePlayer?, at anchor: CardAnchor, in frame: CGRect) {
+        log.info("show \(hint.tip.id, privacy: .public) (\(hint.reason.rawValue, privacy: .public))")
+        let size = NSHostingView(rootView: HintCard(hint: hint, gesture: gesture, pressedKeys: 0, scale: preferences.cardSize.scale)).fittingSize
         let placement = CardPlacement(anchor: anchor, size: size, visibleFrame: frame)
 
-        presentation?.cancel()
         state.isShown = false
         state.pressedKeys = 0
         state.hint = hint
+        state.gesture = gesture
         state.scale = preferences.cardSize.scale
         state.isBelowAnchor = placement.isBelowAnchor
         panel.setFrame(CGRect(origin: placement.origin, size: size).insetBy(dx: -Self.padding, dy: -Self.padding), display: true)
         panel.orderFrontRegardless()
-
-        // A burst of cards makes one sound, not many.
-        if !silently, Date.now.timeIntervalSince(soundPlayedAt) > Self.soundGap { playSound() }
-        presentation = Task { await present(keyCount: hint.tip.keys.count) }
     }
 
     func hide() {
@@ -75,6 +84,7 @@ final class HintPresenter {
         do {
             try await Task.sleep(for: .milliseconds(1))   // lets SwiftUI settle the hidden state first
             withAnimation(.smooth(duration: 0.3)) { state.isShown = true }
+            state.gesture?.play()
             // The keys light up in the order to press them, once they can be read.
             try await Task.sleep(for: .milliseconds(240))
             for pressed in 0..<keyCount {
@@ -92,5 +102,6 @@ final class HintPresenter {
         withAnimation(.smooth(duration: 0.18)) { state.isShown = false }
         try await Task.sleep(for: .milliseconds(250))
         panel.orderOut(nil)
+        state.gesture = nil
     }
 }

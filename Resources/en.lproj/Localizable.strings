@@ -21,6 +21,7 @@
 "gesture.thumbAndThree" = "Thumb + 3";
 "gesture.up" = "up";
 "gesture.down" = "down";
+"gesture.left" = "left";
 "gesture.right" = "right";
 "gesture.leftOrRight" = "left / right";
 "gesture.fromRightEdge" = "in from right edge";

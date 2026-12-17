@@ -32,6 +32,9 @@ enum UserActivity {
 }
 
 extension TrackpadSettings {
+    /// Whether content follows the fingers. Without it, the swipe between pages goes the other way.
+    static var isScrollingNatural: Bool { UserDefaults.standard.object(forKey: "com.apple.swipescrolldirection") as? Bool ?? true }
+
     /// The settings as they are right now.
     static var current: TrackpadSettings {
         func reader(_ domain: String) -> Reader {

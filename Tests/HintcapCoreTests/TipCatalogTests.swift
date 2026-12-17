@@ -63,3 +63,17 @@ struct LocalizationTests {
         #expect(needed.filter { english[$0] == nil } == [])
     }
 }
+
+struct GestureClipTests {
+    @Test func trackpadGesturesHaveAClip() {
+        let gestures = TipCatalog().groups.flatMap(\.tips).filter { $0.keys.allSatisfy { if case .gesture = $0 { true } else { false } } }
+        let missing = gestures.map(\.id).filter { GestureClip(tip: $0, naturalScrolling: true) == nil }
+        #expect(missing == ["tapDrag"], "the movie doesn't have it")
+        #expect(GestureClip(tip: "switchApp", naturalScrolling: true) == nil)
+    }
+
+    @Test func swipesFollowTheScrollDirection() {
+        #expect(GestureClip(tip: "swipeBack", naturalScrolling: true)?.chapter == "SwipeBetweenPages-2F-Natural")
+        #expect(GestureClip(tip: "swipeBack", naturalScrolling: false)?.chapter == "SwipeBetweenPages-2F")
+    }
+}

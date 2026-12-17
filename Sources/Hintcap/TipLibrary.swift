@@ -95,6 +95,7 @@ enum SystemShortcuts {
         return SystemHotKeys.facts(stored: stored, active: active) { layout?.character(keyCode: $0) }
             .merging(TextKeyBindings.facts(system: bindings(at: URL(filePath: keyBindings)), user: bindings(at: user)))
             .merging(TipFacts(keys: ["settings": [.command, .character(settingsKey(layout))]]))
+            .merging(TrackpadSettings.isScrollingNatural ? TipFacts() : TipFacts(keys: ["swipeBack": [.gesture("twoFingers"), .gesture("left")]]))
     }
 
     /// On Turkish layouts AppKit moves ⌘, to the key where a US keyboard has the comma, which types Ö there
