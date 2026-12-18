@@ -18,7 +18,8 @@ public struct HintPolicy {
     }
 
     public static let menuPrefix = "menu:"
-    static let minimumGap: TimeInterval = 3
+    /// A card that a click brought up can be read before a resting pointer replaces it.
+    static let readingTime: TimeInterval = 1.5
 
     private var lastShown: [String: Date] = [:]
     private var lastAny = Date.distantPast
@@ -30,12 +31,12 @@ public struct HintPolicy {
         _ tip: Tip, for trigger: Trigger, learned: Set<String>, timesShown: Int = 0, frequency: HintFrequency = .normal, now: Date = .now
     ) -> Bool {
         guard !learned.contains(tip.id),
-              now.timeIntervalSince(lastAny) >= Self.minimumGap,
+              trigger != .hover || now.timeIntervalSince(lastAny) >= Self.readingTime,
               now.timeIntervalSince(lastShown[tip.id] ?? .distantPast) >= trigger.repeatGap * frequency.gapFactor,
               !Self.isCounted(tip) || timesShown < frequency.maxMenuHints
         else { return false }
         lastShown[tip.id] = now
-        // A click says more than a resting pointer, so it needn't wait for one.
+        // A click says more than a resting pointer, so its card replaces any other at once.
         if trigger != .hover { lastAny = now }
         return true
     }

@@ -145,7 +145,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let point = NSEvent.mouseLocation
         guard event.type == .leftMouseDown else { return windowDrag.mouseUp(at: point, clickCount: event.clickCount) }
         hover.cancel()
-        hoveredFrame = nil   // the hint stays for a while after the click it was about
+        hoveredFrame = nil
+        presenter.moveOn()
+        let clickedAt = ContinuousClock.now
         // Picking a window in Mission Control is not a click on that window's controls.
         guard !missionControl.isOpen else { return }
         if preferences.windowHintsEnabled { windowDrag.mouseDown(at: point) }
@@ -156,6 +158,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         inspect(point, in: front) { [weak self] match in
             guard let self else { return }
+            log.debug("found \(match.hint.tip.id, privacy: .public) \((ContinuousClock.now - clickedAt) / .milliseconds(1), format: .fixed(precision: 0)) ms after the click")
             let tip = match.hint.tip
             let app = target(of: match, front: front)
             guard !isMuted(app) else { return }

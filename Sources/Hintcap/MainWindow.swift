@@ -7,6 +7,7 @@ final class MainWindow {
     private let makeTabs: () -> [NSTabViewItem]
     private let selection = ShortcutsSelection()
     private var window: NSWindow?
+    private var selectedTab = 0
 
     init(library: TipLibrary, preferences: Preferences, updater: Updater, showExample: @escaping () -> Void, showWhatsNew: @escaping () -> Void) {
         makeTabs = { [selection] in
@@ -20,12 +21,13 @@ final class MainWindow {
 
     /// - Parameter app: Shows this app's shortcuts. Otherwise the window opens as it was left.
     func show(app: RunningApp? = nil) {
-        let window = window ?? makeWindow()
-        self.window = window
         if let app {
             selection.app = app
-            (window.contentViewController as? NSTabViewController)?.selectedTabViewItemIndex = 0
+            selectedTab = 0
         }
+        let window = window ?? makeWindow()
+        self.window = window
+        (window.contentViewController as? NSTabViewController)?.selectedTabViewItemIndex = selectedTab
         // The polite activate() may be ignored while another app is in front, leaving the window behind it.
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
@@ -41,7 +43,16 @@ final class MainWindow {
         window.collectionBehavior = .moveToActiveSpace
         window.isReleasedWhenClosed = false
         window.center()
+        // A closed window would keep its views, which take far more memory than the rest of the app.
+        NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.closed() }
+        }
         return window
+    }
+
+    private func closed() {
+        selectedTab = (window?.contentViewController as? NSTabViewController)?.selectedTabViewItemIndex ?? 0
+        Task { window = nil }
     }
 
     private static func tab(_ title: String, symbol: String, _ view: some View) -> NSTabViewItem {

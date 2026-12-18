@@ -13,6 +13,9 @@ final class HintPresenter {
     private let sound = NSSound(named: "Tink")
     private var soundPlayedAt = Date.distantPast
     private var presentation: Task<Void, Never>?
+    /// When the card on screen leaves, and the earliest time it may.
+    private var stay: (end: ContinuousClock.Instant, earliestEnd: ContinuousClock.Instant)?
+    private var waiting: Task<Void, Never>?
 
     private lazy var panel: NSPanel = {
         let panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -35,6 +38,7 @@ final class HintPresenter {
     func show(_ hint: Hint, at anchor: CardAnchor, silently: Bool = false) {
         guard let frame = screen(for: anchor)?.visibleFrame else { return }
         presentation?.cancel()
+        stay = nil
         presentation = Task {
             let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
             let isDark = NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
@@ -61,10 +65,24 @@ final class HintPresenter {
         state.isBelowAnchor = placement.isBelowAnchor
         panel.setFrame(CGRect(origin: placement.origin, size: size).insetBy(dx: -Self.padding, dy: -Self.padding), display: true)
         panel.orderFrontRegardless()
+        // The card can't be reached with VoiceOver, so it is read out.
+        if NSWorkspace.shared.isVoiceOverEnabled {
+            NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested, userInfo: [
+                .announcement: "\(hint.tip.title), \(hint.tip.shortcutText)", .priority: NSAccessibilityPriorityLevel.low.rawValue,
+            ])
+        }
+    }
+
+    /// The user went on to something else, so the card needn't stay longer than it takes to read.
+    func moveOn() {
+        guard let stay, stay.earliestEnd < stay.end else { return }
+        self.stay = (stay.earliestEnd, stay.earliestEnd)
+        waiting?.cancel()
     }
 
     func hide() {
         presentation?.cancel()
+        stay = nil
         presentation = Task { try? await dismiss() }
     }
 
@@ -84,17 +102,30 @@ final class HintPresenter {
     private func present(keyCount: Int) async {
         do {
             try await Task.sleep(for: .milliseconds(1))   // lets SwiftUI settle the hidden state first
+            let timing = CardTiming(keyCount: keyCount, duration: preferences.cardDuration), start = ContinuousClock.now
+            stay = (start + .seconds(timing.stay), start + .seconds(timing.readable))
             withAnimation(.smooth(duration: 0.3)) { state.isShown = true }
             // The keys light up in the order to press them, once they can be read.
-            try await Task.sleep(for: .milliseconds(240))
+            try await Task.sleep(for: .seconds(CardTiming.appearing))
             for pressed in 0..<keyCount {
                 withAnimation(.smooth(duration: 0.2)) { state.pressedKeys = pressed + 1 }
-                try await Task.sleep(for: .milliseconds(130))
+                try await Task.sleep(for: .seconds(CardTiming.perKey))
             }
-            try await Task.sleep(for: .seconds(preferences.cardDuration))
+            try await waitForEnd()
+            stay = nil
             try await dismiss()
         } catch {
             // Replaced by a newer card, which now owns the panel.
+        }
+    }
+
+    /// Returns when the card's time is up. `moveOn` may bring that forward meanwhile.
+    private func waitForEnd() async throws {
+        while let end = stay?.end, ContinuousClock.now < end {
+            let wait = Task { _ = try? await Task.sleep(until: end, clock: .continuous) }
+            waiting = wait
+            await withTaskCancellationHandler { await wait.value } onCancel: { wait.cancel() }
+            try Task.checkCancellation()
         }
     }
 
