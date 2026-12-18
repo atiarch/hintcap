@@ -84,8 +84,9 @@ final class HoverWatcher {
 /// Asks the window server, so it needs no permission.
 final class WindowDragWatcher {
     private static let minimumDistance: CGFloat = 30
-    /// macOS moves the window into place after the mouse button is released.
-    private static let settlingTime: Duration = .milliseconds(600)
+    /// macOS moves the window into place after the mouse button is released. That takes a moment.
+    private static let checkInterval: Duration = .milliseconds(120)
+    private static let checks = 5
 
     var onArrange: ((_ tip: String, NSPoint) -> Void)?
     private var start: (point: NSPoint, window: Task<(id: CGWindowID, frame: CGRect)?, Never>)?
@@ -101,10 +102,16 @@ final class WindowDragWatcher {
               let screen = NSScreen.screens.first(where: { NSMouseInRect(point, $0.frame, false) })?.visibleFrame else { return }
         Task {
             guard let window = await start.window.value else { return }
-            try? await Task.sleep(for: Self.settlingTime)
-            guard let after = Self.frame(of: window.id),
-                  let tip = WindowArrangement.tip(before: window.frame, after: after, screen: screen.flipped) else { return }
-            onArrange?(tip, point)
+            var last: CGRect?
+            for _ in 0..<Self.checks {
+                try? await Task.sleep(for: Self.checkInterval)
+                guard let frame = Self.frame(of: window.id) else { return }
+                // Still moving, it may pass through a place where it won't stay.
+                if frame == last, let tip = WindowArrangement.tip(before: window.frame, after: frame, screen: screen.flipped) {
+                    return onArrange?(tip, point) ?? ()
+                }
+                last = frame
+            }
         }
     }
 

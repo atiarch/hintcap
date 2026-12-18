@@ -37,8 +37,13 @@ final class WhatsNewWindow {
         window.collectionBehavior = .moveToActiveSpace
         window.isReleasedWhenClosed = false
         window.center()
+        NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.closed() }
+        }
         return window
     }
+
+    private func closed() { Task { window = nil } }
 }
 
 struct WhatsNewView: View {

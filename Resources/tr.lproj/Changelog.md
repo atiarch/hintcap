@@ -1,5 +1,13 @@
 # Yenilikler
 
+## 0.2.1 - 2026-12-18
+
+- İpuçları hızlı çalışırken de yetişir: yenisi ekrandakinin yerini anında alır.
+- Başka bir şeye geçtiğinde ipucu, okunabildiği anda çekilir.
+- Pencere yerleştirme ipucu daha çabuk gelir.
+- Pencere kapanınca kullandığı bellek geri verilir.
+- VoiceOver ipuçlarını sesli okur.
+
 ## 0.2.0 - 2026-12-17
 
 - Her sürümde neyin değiştiğini gör: güncellemeden sonra menüden, istediğin zaman **Kısayollar ve Ayarlar…** içinden.

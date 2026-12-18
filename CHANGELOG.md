@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.1 - 2026-12-18
+
+- Hints keep up when you work fast: a new one replaces the one on screen at once.
+- A hint leaves when you go on to something else, as soon as it could be read.
+- The hint for arranging a window comes sooner.
+- Closing the window frees its memory.
+- VoiceOver reads hints out.
+
 ## 0.2.0 - 2026-12-17
 
 - See what changed in each version: from the menu after an update, or from **Shortcuts and Settings…** at any time.

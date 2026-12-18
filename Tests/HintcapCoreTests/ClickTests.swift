@@ -100,12 +100,29 @@ struct HintPolicyTests {
     private let menu = Tip(id: "menu:command+S", keys: [])
     private let start = Date(timeIntervalSinceReferenceDate: 0)
 
-    @Test func spacesHintsOut() {
+    @Test func repeatsATipOnlyAfterAWhile() {
         var policy = HintPolicy()
-        let shown = [(close, 0.0), (hide, 1), (hide, 4), (close, 10), (close, 21)].map { tip, seconds in
+        let shown = [(close, 0.0), (hide, 0.2), (hide, 4), (close, 10), (close, 21)].map { tip, seconds in
             policy.shouldShow(tip, for: .click, learned: [], timesShown: 0, now: start + seconds)
         }
-        #expect(shown == [true, false, true, false, true])
+        #expect(shown == [true, true, false, false, true])
+    }
+
+    @Test func aRestingPointerLeavesTimeToReadTheCardOfAClick() {
+        var policy = HintPolicy()
+        let shown = [(close, HintPolicy.Trigger.click, 0.0), (hide, .hover, 1), (hide, .hover, 2)].map { tip, trigger, seconds in
+            policy.shouldShow(tip, for: trigger, learned: [], now: start + seconds)
+        }
+        #expect(shown == [true, false, true])
+    }
+
+    @Test func cardsLeaveEarlyOnlyOnceTheyWereRead() {
+        let timing = CardTiming(keyCount: 2, duration: 5)
+        #expect(timing.stay == 5)
+        #expect(abs(timing.readable - 1.5) < 0.001)
+        // Lighting many keys up takes longer than a short stay.
+        let long = CardTiming(keyCount: 8, duration: 1)
+        #expect(long.stay == long.readable)
     }
 
     @Test func missionControlRepeatsRarely() {
