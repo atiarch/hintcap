@@ -25,9 +25,11 @@ final class MainWindow {
             selection.app = app
             selectedTab = 0
         }
+        // An open window keeps the tab the user is on.
+        let isOpen = window != nil
         let window = window ?? makeWindow()
         self.window = window
-        (window.contentViewController as? NSTabViewController)?.selectedTabViewItemIndex = selectedTab
+        if !isOpen || app != nil { (window.contentViewController as? NSTabViewController)?.selectedTabViewItemIndex = selectedTab }
         // The polite activate() may be ignored while another app is in front, leaving the window behind it.
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
