@@ -1,6 +1,6 @@
 # Yenilikler
 
-## 0.2.1 - 2026-12-18
+## 0.2.1 - 2026-12-22
 
 - İpuçları hızlı çalışırken de yetişir: yenisi ekrandakinin yerini anında alır.
 - Başka bir şeye geçtiğinde ipucu, okunabildiği anda çekilir.

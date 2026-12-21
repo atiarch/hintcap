@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.1 - 2026-12-18
+## 0.2.1 - 2026-12-22
 
 - Hints keep up when you work fast: a new one replaces the one on screen at once.
 - A hint leaves when you go on to something else, as soon as it could be read.
